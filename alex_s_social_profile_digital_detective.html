@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>@alex_0924 • Social Profile (Digital Detective)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <!-- Load Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth highlight pulse for Hacker Mode clues */
+    @keyframes cluePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .clue-ring {
+      animation: cluePulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen antialiased pb-16">
+
+  <!-- Discreet Classroom Teacher Control Bar -->
+  <div class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white text-xs">
+          <i class="fa-solid fa-user-secret"></i>
+        </span>
+        <span class="font-display font-bold text-sm sm:text-base tracking-tight">Digital Detective Mode</span>
+        <span class="hidden md:inline-block text-xs text-slate-400 border-l border-slate-700 pl-2.5">
+          Click any post to zoom in for the class
+        </span>
+      </div>
+
+      <!-- Timer & Hacker Reveal Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 2-Minute Countdown Timer -->
+        <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5">
+          <i class="fa-regular fa-clock text-blue-400 text-xs"></i>
+          <span id="timerDisplay" class="font-mono font-bold text-sm text-white w-12 text-center">02:00</span>
+          <button id="timerToggleBtn" type="button" class="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold transition-colors">
+            Start
+          </button>
+          <button id="timerResetBtn" type="button" title="Reset Timer" class="p-1 text-slate-400 hover:text-white transition-colors">
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Reveal Hacker Clues Button -->
+        <button id="hackerModeBtn" type="button" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+          <i class="fa-solid fa-eye" id="hackerModeIcon"></i>
+          <span id="hackerModeLabel">Reveal Clues</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Simulated Social App Top Navigation -->
+  <nav class="bg-white border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-brands fa-instagram text-2xl text-slate-900"></i>
+        <span class="font-display font-bold text-xl tracking-tight text-slate-900">InstaSnap</span>
+      </div>
+      <div class="hidden sm:flex items-center bg-slate-100 rounded-xl px-3 py-1.5 w-64 text-slate-400 text-sm">
+        <i class="fa-solid fa-magnifying-glass mr-2 text-xs"></i>
+        <span>Search</span>
+      </div>
+      <div class="flex items-center gap-4 text-slate-700 text-lg">
+        <i class="fa-solid fa-house"></i>
+        <i class="fa-regular fa-paper-plane"></i>
+        <i class="fa-regular fa-heart"></i>
+        <div class="w-7 h-7 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center text-xs font-bold text-slate-600">
+          <i class="fa-solid fa-user"></i>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Profile Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-6 sm:pt-10">
+
+    <!-- Hacker Dossier Banner (Hidden until "Reveal Clues" is toggled ON) -->
+    <section id="hackerDossier" class="hidden mb-8 bg-slate-950 text-slate-100 rounded-2xl border-2 border-rose-500/80 p-5 sm:p-6 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </span>
+          <div>
+            <h2 class="font-display font-bold text-lg text-white">Hacker's Extracted Profile: @alex_0924</h2>
+            <p class="text-xs text-slate-400">Everything a scammer gathered in under 2 minutes—without any hacking software.</p>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold uppercase tracking-wider w-fit">
+          High Risk Target
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-sm">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">1. Full Birthday</p>
+          <p class="font-mono font-bold text-white">Sept 24, 2010</p>
+          <p class="text-xs text-slate-400 mt-1">Handle <span class="text-slate-200 font-mono">0924</span> + "Finally 16!!" post.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">2. Password Guesses</p>
+          <p class="font-mono font-bold text-white">Mochi0924 / Mochi2010</p>
+          <p class="text-xs text-slate-400 mt-1">Pet name ("Mochi") is also a classic security question answer.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-1">3. School &amp; Routine</p>
+          <p class="font-bold text-white">Taipei Municipal HS (10-B)</p>
+          <p class="text-xs text-slate-400 mt-1">Uniform crest + student ID <span class="font-mono text-slate-200">10428</span> + live café check-in.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">4. Fast Theft / Scam</p>
+          <p class="font-bold text-white">Cloned Ticket Barcode</p>
+          <p class="text-xs text-slate-400 mt-1">Scammer scans ticket first at the gate, or sends a fake "school" phishing DM.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Profile Header -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm mb-6">
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-10">
+
+        <!-- Avatar with Story Ring -->
+        <div class="relative flex-shrink-0">
+          <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full p-1 bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600">
+            <div class="w-full h-full rounded-full bg-white p-1">
+              <!-- Stylized Teen Avatar SVG -->
+              <svg viewBox="0 0 120 120" class="w-full h-full rounded-full bg-sky-100">
+                <circle cx="60" cy="60" r="60" fill="#e0f2fe"/>
+                <!-- Hoodie / shoulders -->
+                <path d="M18 120 C22 88, 98 88, 102 120 Z" fill="#1e293b"/>
+                <path d="M44 92 L60 108 L76 92" fill="none" stroke="#38bdf8" stroke-width="3"/>
+                <!-- Neck & Face -->
+                <rect x="52" y="74" width="16" height="18" rx="6" fill="#fed7aa"/>
+                <circle cx="60" cy="56" r="24" fill="#ffedd5"/>
+                <!-- Hair -->
+                <path d="M35 54 C35 30, 85 30, 85 54 C82 42, 72 38, 60 39 C48 38, 38 42, 35 54 Z" fill="#0f172a"/>
+                <!-- Glasses & Smile -->
+                <rect x="44" y="51" width="13" height="9" rx="3" fill="none" stroke="#334155" stroke-width="2.2"/>
+                <rect x="63" y="51" width="13" height="9" rx="3" fill="none" stroke="#334155" stroke-width="2.2"/>
+                <line x1="57" y1="55" x2="63" y2="55" stroke="#334155" stroke-width="2"/>
+                <circle cx="50.5" cy="55.5" r="2" fill="#0f172a"/>
+                <circle cx="69.5" cy="55.5" r="2" fill="#0f172a"/>
+                <path d="M53 67 Q60 73 67 67" fill="none" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
+                <!-- Headphones -->
+                <path d="M34 56 A26 26 0 0 1 86 56" fill="none" stroke="#2563eb" stroke-width="4"/>
+                <rect x="31" y="50" width="6" height="14" rx="3" fill="#2563eb"/>
+                <rect x="83" y="50" width="6" height="14" rx="3" fill="#2563eb"/>
+              </svg>
+            </div>
+          </div>
+          <span class="absolute bottom-1 right-1 bg-emerald-500 border-2 border-white w-5 h-5 rounded-full" title="Active now"></span>
+        </div>
+
+        <!-- Profile Info -->
+        <div class="flex-1 text-center sm:text-left">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+            <!-- Username (Clue Target) -->
+            <div id="clueHandle" class="inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl px-2 py-0.5 transition-all">
+              <h1 class="font-mono text-2xl font-bold text-slate-900">alex_0924</h1>
+              <span class="clue-badge hidden px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-sans font-bold uppercase">Clue: Sept 24</span>
+            </div>
+
+            <div class="flex items-center justify-center sm:justify-start gap-2">
+              <span class="px-4 py-1.5 rounded-xl bg-blue-600 text-white text-sm font-semibold">Follow</span>
+              <span class="px-4 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold border border-slate-200">Message</span>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
+                <i class="fa-solid fa-earth-asia"></i> Public
+              </span>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="flex items-center justify-center sm:justify-start gap-6 sm:gap-8 text-sm sm:text-base mb-4">
+            <div><span class="font-bold text-slate-900">4</span> <span class="text-slate-500">posts</span></div>
+            <div><span class="font-bold text-slate-900">412</span> <span class="text-slate-500">followers</span></div>
+            <div><span class="font-bold text-slate-900">389</span> <span class="text-slate-500">following</span></div>
+          </div>
+
+          <!-- Bio -->
+          <div id="clueBio" class="text-sm sm:text-base text-slate-700 space-y-1 rounded-xl p-1 -m-1 transition-all">
+            <p class="font-bold text-slate-900">Alex Chen 🇹🇼</p>
+            <p>📍 Taipei, Taiwan | Boba addict 🧋 | Music &amp; Gaming 🎮</p>
+            <p class="text-slate-600">Class 10-B ✨ DMs open!</p>
+            <span class="clue-badge hidden inline-block mt-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold uppercase">Clue: Full Name + City + Open DMs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Story Highlights -->
+      <div class="flex items-center gap-5 sm:gap-7 mt-7 pt-6 border-t border-slate-100 overflow-x-auto pb-1">
+        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+          <div class="w-16 h-16 rounded-full bg-amber-50 border-2 border-slate-200 flex items-center justify-center text-2xl">🎂</div>
+          <span class="text-xs font-medium text-slate-700">Sweet 16</span>
+        </div>
+        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+          <div class="w-16 h-16 rounded-full bg-orange-50 border-2 border-slate-200 flex items-center justify-center text-2xl">🐶</div>
+          <span class="text-xs font-medium text-slate-700">Mochi</span>
+        </div>
+        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+          <div class="w-16 h-16 rounded-full bg-blue-50 border-2 border-slate-200 flex items-center justify-center text-2xl">🏫</div>
+          <span class="text-xs font-medium text-slate-700">School Life</span>
+        </div>
+        <div class="flex flex-col items-center gap-1.5 flex-shrink-0">
+          <div class="w-16 h-16 rounded-full bg-purple-50 border-2 border-slate-200 flex items-center justify-center text-2xl">🎟️</div>
+          <span class="text-xs font-medium text-slate-700">Concerts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Posts Tab Header -->
+    <div class="flex items-center justify-center gap-8 border-b border-slate-200 mb-6 text-xs font-bold uppercase tracking-widest text-slate-500">
+      <div class="flex items-center gap-2 py-3 border-b-2 border-slate-900 text-slate-900">
+        <i class="fa-solid fa-table-cells"></i>
+        <span>Posts</span>
+      </div>
+      <div class="flex items-center gap-2 py-3">
+        <i class="fa-solid fa-clapperboard"></i>
+        <span>Reels</span>
+      </div>
+      <div class="flex items-center gap-2 py-3">
+        <i class="fa-regular fa-id-badge"></i>
+        <span>Tagged</span>
+      </div>
+    </div>
+
+    <!-- 2x2 Photo Grid (Optimized for Classroom Visibility on Projector) -->
+    <section id="postsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Posts are rendered by JavaScript so both grid cards and zoom modal share identical data -->
+    </section>
+
+  </main>
+
+  <!-- Zoomed Post Detail Modal -->
+  <div id="postModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12 max-h-[90vh]">
+      <!-- Left: Large Image -->
+      <div id="modalImageContainer" class="md:col-span-7 bg-slate-100 flex items-center justify-center p-4 relative">
+        <!-- SVG injected here -->
+      </div>
+      <!-- Right: Caption, Location & Comments -->
+      <div class="md:col-span-5 flex flex-col justify-between p-5 sm:p-6 overflow-y-auto">
+        <div>
+          <!-- Modal Header -->
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-blue-600 text-white font-display font-bold flex items-center justify-center text-sm">A</div>
+              <div>
+                <p class="font-mono font-bold text-sm text-slate-900 leading-tight">alex_0924</p>
+                <p id="modalLocation" class="text-xs text-blue-600 font-medium"></p>
+              </div>
+            </div>
+            <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Caption -->
+          <div class="text-sm sm:text-base text-slate-800 mb-4 leading-relaxed">
+            <span class="font-mono font-bold mr-1.5">alex_0924</span>
+            <span id="modalCaption"></span>
+          </div>
+
+          <!-- Comments -->
+          <div id="modalComments" class="space-y-3 border-t border-slate-100 pt-4 text-sm">
+            <!-- Comments injected here -->
+          </div>
+
+          <!-- Hacker Analysis Box inside Modal (Visible when Hacker Mode is ON) -->
+          <div id="modalClueBox" class="hidden mt-5 bg-rose-50 border-2 border-rose-300 rounded-xl p-3.5 text-sm">
+            <p class="font-bold text-rose-700 flex items-center gap-1.5 mb-1">
+              <i class="fa-solid fa-skull-crossbones"></i>
+              <span>What a Hacker Extracts Here:</span>
+            </p>
+            <p id="modalClueText" class="text-rose-900 text-xs sm:text-sm leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="pt-4 mt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+          <div class="flex items-center gap-4 text-slate-700 text-lg">
+            <i class="fa-solid fa-heart text-rose-500"></i>
+            <i class="fa-regular fa-comment"></i>
+            <i class="fa-regular fa-paper-plane"></i>
+          </div>
+          <span id="modalTimestamp" class="uppercase tracking-wider font-medium"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Digital Detective Profile Logic
+     * Renders 4 realistic posts with crisp custom SVG illustrations,
+     * interactive post zoom modal, 2-minute countdown timer, and Hacker Clue reveal mode.
+     */
+
+    const POSTS = [
+      {
+        id: 'post1',
+        title: 'Birthday Boba Toast',
+        location: 'Xinyi District, Taipei',
+        timestamp: 'September 24 • 2 months ago',
+        likes: '128 likes',
+        caption: 'Finally 16!! Best day ever with the squad 🧋🎉 Thank you everyone for the wishes! #Sweet16 #BobaTime #Taipei',
+        comments: [
+          { user: 'kevin_lin88', text: 'Happy 16th Alex!! 🎉 Next round of boba is on you!' },
+          { user: 'chloe.tw', text: 'HBD!! Welcome to the 2010 club 🔥' }
+        ],
+        clueBadge: 'Clue: DOB Sept 24, 2010',
+        clueDetail: 'Combined with the username @alex_0924 and the "Finally 16!!" caption (plus a friend\'s comment), a hacker now knows Alex\'s exact birth date: September 24, 2010.',
+        svg: `
+          <svg viewBox="0 0 400 320" class="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="bgBoba" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef3c7"/>
+                <stop offset="100%" stop-color="#fde68a"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="320" fill="url(#bgBoba)"/>
+            <!-- Confetti dots -->
+            <circle cx="55" cy="45" r="7" fill="#f43f5e" opacity="0.7"/>
+            <circle cx="345" cy="55" r="9" fill="#3b82f6" opacity="0.7"/>
+            <circle cx="95" cy="85" r="5" fill="#10b981" opacity="0.8"/>
+            <circle cx="310" cy="95" r="6" fill="#a855f7" opacity="0.7"/>
+            <!-- Foil "16" Balloons -->
+            <g transform="translate(132, 26)">
+              <rect x="0" y="0" width="52" height="72" rx="16" fill="#f59e0b" stroke="#d97706" stroke-width="3"/>
+              <text x="26" y="50" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="42" font-weight="700" fill="#ffffff">1</text>
+              <rect x="64" y="0" width="58" height="72" rx="16" fill="#ec4899" stroke="#db2777" stroke-width="3"/>
+              <text x="93" y="50" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="42" font-weight="700" fill="#ffffff">6</text>
+            </g>
+            <!-- Left Boba Cup -->
+            <g transform="translate(100, 128) rotate(-8)">
+              <rect x="44" y="-32" width="12" height="55" rx="4" fill="#1e293b"/>
+              <path d="M12 18 L88 18 L76 156 Q50 166 24 156 Z" fill="#fffbeb" stroke="#78350f" stroke-width="3"/>
+              <path d="M15 44 L85 44 L76 154 Q50 163 24 154 Z" fill="#d97706" opacity="0.55"/>
+              <!-- Tapioca Pearls -->
+              <circle cx="34" cy="144" r="6" fill="#29150b"/>
+              <circle cx="48" cy="147" r="6" fill="#29150b"/>
+              <circle cx="62" cy="144" r="6" fill="#29150b"/>
+              <circle cx="41" cy="133" r="6" fill="#29150b"/>
+              <circle cx="56" cy="134" r="6" fill="#29150b"/>
+              <ellipse cx="50" cy="18" rx="40" ry="9" fill="#fef3c7" stroke="#78350f" stroke-width="3"/>
+            </g>
+            <!-- Right Boba Cup -->
+            <g transform="translate(205, 118) rotate(8)">
+              <rect x="44" y="-32" width="12" height="55" rx="4" fill="#e11d48"/>
+              <path d="M12 18 L88 18 L76 156 Q50 166 24 156 Z" fill="#fffbeb" stroke="#78350f" stroke-width="3"/>
+              <path d="M15 44 L85 44 L76 154 Q50 163 24 154 Z" fill="#b45309" opacity="0.55"/>
+              <!-- Tapioca Pearls -->
+              <circle cx="34" cy="144" r="6" fill="#29150b"/>
+              <circle cx="48" cy="147" r="6" fill="#29150b"/>
+              <circle cx="62" cy="144" r="6" fill="#29150b"/>
+              <circle cx="42" cy="133" r="6" fill="#29150b"/>
+              <circle cx="58" cy="134" r="6" fill="#29150b"/>
+              <ellipse cx="50" cy="18" rx="40" ry="9" fill="#fef3c7" stroke="#78350f" stroke-width="3"/>
+            </g>
+            <!-- Date Stamp -->
+            <rect x="278" y="280" width="106" height="26" rx="6" fill="#0f172a" opacity="0.75"/>
+            <text x="331" y="297" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#fbbf24">2026.09.24</text>
+          </svg>
+        `
+      },
+      {
+        id: 'post2',
+        title: 'School Uniform Mirror Selfie',
+        location: 'Taipei Municipal High School',
+        timestamp: '3 weeks ago',
+        likes: '94 likes',
+        caption: 'Midterms are finally over!! Surviving 10th grade one exam at a time 🏫✌️ #HighSchoolLife #AfterSchool',
+        comments: [
+          { user: 'jason_10b', text: 'Bro that math test was brutal 💀' },
+          { user: 'alex_0924', text: '@jason_10b facts haha see u at the front gate tomorrow 7:30' }
+        ],
+        clueBadge: 'Clue: School + ID #10428',
+        clueDetail: 'The school uniform crest, embroidered student ID number (10428), and location tag reveal exactly where Alex goes to school—and the comment even gives away their 7:30 AM routine.',
+        svg: `
+          <svg viewBox="0 0 400 320" class="w-full h-full object-cover">
+            <rect width="400" height="320" fill="#e2e8f0"/>
+            <!-- Mirror Frame -->
+            <rect x="24" y="16" width="352" height="288" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="6"/>
+            <!-- Classroom Lockers Background -->
+            <rect x="44" y="36" width="68" height="248" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="288" y="36" width="68" height="248" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+            <line x1="56" y1="60" x2="100" y2="60" stroke="#64748b" stroke-width="3"/>
+            <line x1="56" y1="70" x2="100" y2="70" stroke="#64748b" stroke-width="3"/>
+            <!-- Student Silhouette in Crisp White Taiwanese HS Uniform -->
+            <path d="M108 304 L120 148 Q200 124 280 148 L292 304 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+            <!-- Collar & Navy Tie -->
+            <path d="M168 138 L200 176 L232 138 Z" fill="#e2e8f0"/>
+            <path d="M192 162 L208 162 L214 252 L200 268 L186 252 Z" fill="#1e3a8a"/>
+            <!-- Left Chest Pocket with School Crest & Embroidered Student Number -->
+            <rect x="220" y="182" width="54" height="58" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+            <!-- School Emblem -->
+            <circle cx="247" cy="200" r="10" fill="#1d4ed8"/>
+            <text x="247" y="204" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="9" font-weight="700" fill="#ffffff">TM</text>
+            <!-- Embroidered School Name + Student ID -->
+            <text x="247" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="7.5" font-weight="700" fill="#1e3a8a">TAIPEI M.H.S.</text>
+            <text x="247" y="232" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#dc2626">10428</text>
+            <!-- Phone held up taking mirror selfie -->
+            <rect x="132" y="168" width="44" height="76" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+            <circle cx="144" cy="182" r="4" fill="#38bdf8"/>
+            <circle cx="144" cy="193" r="4" fill="#38bdf8"/>
+            <!-- Subtle School Banner -->
+            <rect x="112" y="34" width="176" height="32" rx="8" fill="#1e3a8a"/>
+            <text x="200" y="54" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="12" font-weight="700" fill="#ffffff">TAIPEI MUNICIPAL HS</text>
+          </svg>
+        `
+      },
+      {
+        id: 'post3',
+        title: 'Best Boy Mochi',
+        location: 'Da\'an Forest Park',
+        timestamp: '1 week ago',
+        likes: '162 likes',
+        caption: 'My best boy Mochi 🐶❤️ Can\'t believe he\'s already 4 years old! Always waiting by the door when I get home.',
+        comments: [
+          { user: 'mei_0312', text: 'Mochi is literally the cutest Shiba ever 😍' },
+          { user: 'alex_0924', text: '@mei_0312 haha he\'s my lock screen too!' }
+        ],
+        clueBadge: 'Clue: Pet Name "Mochi"',
+        clueDetail: '"What is your first pet\'s name?" is one of the most common account recovery questions. Many teens also use their pet\'s name + birthday (e.g., Mochi0924) as a password!',
+        svg: `
+          <svg viewBox="0 0 400 320" class="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="parkBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#bae6fd"/>
+                <stop offset="60%" stop-color="#dcfce7"/>
+                <stop offset="100%" stop-color="#86efac"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="320" fill="url(#parkBg)"/>
+            <!-- Cute Shiba Inu / Corgi -->
+            <!-- Ears -->
+            <polygon points="122,126 142,60 176,104" fill="#ea580c"/>
+            <polygon points="134,116 145,76 164,104" fill="#fed7aa"/>
+            <polygon points="278,126 258,60 224,104" fill="#ea580c"/>
+            <polygon points="266,116 255,76 236,104" fill="#fed7aa"/>
+            <!-- Body -->
+            <path d="M124 320 C124 220, 276 220, 276 320 Z" fill="#f97316"/>
+            <path d="M156 320 C156 244, 244 244, 244 320 Z" fill="#fff7ed"/>
+            <!-- Head -->
+            <ellipse cx="200" cy="158" rx="76" ry="66" fill="#f97316"/>
+            <!-- White Cheeks & Snout -->
+            <path d="M126 166 C126 218, 274 218, 274 166 C250 158, 224 172, 200 148 C176 172, 150 158, 126 166 Z" fill="#fff7ed"/>
+            <!-- Eyes -->
+            <circle cx="168" cy="146" r="7" fill="#0f172a"/>
+            <circle cx="166" cy="143" r="2.2" fill="#ffffff"/>
+            <circle cx="232" cy="146" r="7" fill="#0f172a"/>
+            <circle cx="230" cy="143" r="2.2" fill="#ffffff"/>
+            <!-- Nose & Happy Tongue -->
+            <ellipse cx="200" cy="168" rx="11" ry="8" fill="#1e293b"/>
+            <path d="M186 180 Q200 192 214 180" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+            <path d="M192 186 Q200 208 208 186 Z" fill="#fb7185"/>
+            <!-- Red Collar with Name Tag -->
+            <path d="M144 226 Q200 248 256 226" fill="none" stroke="#dc2626" stroke-width="14" stroke-linecap="round"/>
+            <circle cx="200" cy="252" r="22" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+            <text x="200" y="256" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="#713f12">MOCHI</text>
+          </svg>
+        `
+      },
+      {
+        id: 'post4',
+        title: 'Concert Ticket + Live Check-In',
+        location: 'Cloud9 Café • Da\'an District (Live)',
+        timestamp: '12 minutes ago',
+        likes: '47 likes',
+        caption: 'FINALLY GOT TICKETS!! 🎟️🔥 So hyped for Saturday at Taipei Arena!! Chilling at Cloud9 Café right now if anyone wants to hang out 📍',
+        comments: [
+          { user: 'ray_music', text: 'NO WAY!! Section A1?! So lucky!!' }
+        ],
+        clueBadge: 'Clue: Barcode + Live Location',
+        clueDetail: '1) Anyone can screenshot and clone the visible ticket barcode to enter the concert before Alex arrives. 2) Posting a live café location ("12 mins ago") tells strangers Alex\'s exact real-time whereabouts!',
+        svg: `
+          <svg viewBox="0 0 400 320" class="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="woodBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1e1b4b"/>
+                <stop offset="100%" stop-color="#312e81"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="320" fill="url(#woodBg)"/>
+            <!-- Ticket Card -->
+            <g transform="translate(26, 48) rotate(-3)">
+              <rect x="0" y="0" width="346" height="214" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+              <!-- Purple Top Banner -->
+              <path d="M0 16 Q0 0 16 0 L330 0 Q346 0 346 16 L346 66 L0 66 Z" fill="#4f46e5"/>
+              <text x="22" y="30" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#c7d2fe" letter-spacing="2">ADMIT ONE • VIP FLOOR</text>
+              <text x="22" y="53" font-family="Space Grotesk, sans-serif" font-size="20" font-weight="700" fill="#ffffff">STARLIGHT TOUR • TAIPEI ARENA</text>
+              <!-- Ticket Details -->
+              <text x="22" y="94" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#64748b">HOLDER</text>
+              <text x="22" y="112" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700" fill="#0f172a">ALEX CHEN</text>
+
+              <text x="150" y="94" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#64748b">SECTION / SEAT</text>
+              <text x="150" y="112" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" fill="#4f46e5">SEC A1 • ROW 4 • #18</text>
+
+              <!-- Dashed Perforation -->
+              <line x1="18" y1="130" x2="328" y2="130" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,6"/>
+
+              <!-- Crisp Scannable-Looking Barcode (Major Security Leak!) -->
+              <g transform="translate(38, 142)">
+                <rect x="0" y="0" width="4" height="44" fill="#0f172a"/>
+                <rect x="8" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="14" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="24" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="32" y="0" width="5" height="44" fill="#0f172a"/>
+                <rect x="42" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="48" y="0" width="7" height="44" fill="#0f172a"/>
+                <rect x="60" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="67" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="74" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="84" y="0" width="4" height="44" fill="#0f172a"/>
+                <rect x="94" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="100" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="112" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="119" y="0" width="5" height="44" fill="#0f172a"/>
+                <rect x="129" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="136" y="0" width="7" height="44" fill="#0f172a"/>
+                <rect x="148" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="156" y="0" width="5" height="44" fill="#0f172a"/>
+                <rect x="166" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="172" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="184" y="0" width="4" height="44" fill="#0f172a"/>
+                <rect x="193" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="200" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="212" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="220" y="0" width="5" height="44" fill="#0f172a"/>
+                <rect x="230" y="0" width="2" height="44" fill="#0f172a"/>
+                <rect x="236" y="0" width="6" height="44" fill="#0f172a"/>
+                <rect x="248" y="0" width="3" height="44" fill="#0f172a"/>
+                <rect x="256" y="0" width="5" height="44" fill="#0f172a"/>
+                <rect x="266" y="0" width="4" height="44" fill="#0f172a"/>
+              </g>
+              <text x="173" y="202" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#334155" letter-spacing="3">TPE-8849-2026-0924</text>
+            </g>
+            <!-- Live Location Sticker -->
+            <rect x="16" y="276" width="214" height="28" rx="14" fill="#ffffff" opacity="0.95"/>
+            <text x="123" y="295" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#2563eb">📍 Cloud9 Café, Da'an • LIVE</text>
+          </svg>
+        `
+      }
+    ];
+
+    // State
+    let hackerMode = false;
+    let timerSeconds = 120;
+    let timerInterval = null;
+
+    // DOM Elements
+    const postsGrid = document.getElementById('postsGrid');
+    const hackerModeBtn = document.getElementById('hackerModeBtn');
+    const hackerModeIcon = document.getElementById('hackerModeIcon');
+    const hackerModeLabel = document.getElementById('hackerModeLabel');
+    const hackerDossier = document.getElementById('hackerDossier');
+    const clueHandle = document.getElementById('clueHandle');
+    const clueBio = document.getElementById('clueBio');
+
+    const postModal = document.getElementById('postModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalImageContainer = document.getElementById('modalImageContainer');
+    const modalLocation = document.getElementById('modalLocation');
+    const modalCaption = document.getElementById('modalCaption');
+    const modalComments = document.getElementById('modalComments');
+    const modalTimestamp = document.getElementById('modalTimestamp');
+    const modalClueBox = document.getElementById('modalClueBox');
+    const modalClueText = document.getElementById('modalClueText');
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+    const timerResetBtn = document.getElementById('timerResetBtn');
+
+    /**
+     * Render all 4 posts into the responsive 2x2 grid
+     */
+    function renderPosts() {
+      postsGrid.innerHTML = '';
+
+      POSTS.forEach((post) => {
+        const card = document.createElement('article');
+        card.className = 'post-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col';
+        card.setAttribute('data-post-id', post.id);
+
+        card.innerHTML = `
+          <!-- Post Header -->
+          <div class="px-4 py-3 flex items-center justify-between border-b border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 text-white font-display font-bold text-xs flex items-center justify-center">A</div>
+              <div>
+                <p class="font-mono font-bold text-xs sm:text-sm text-slate-900 leading-tight">alex_0924</p>
+                <p class="text-xs text-blue-600 font-medium flex items-center gap-1">
+                  <i class="fa-solid fa-location-dot text-[10px]"></i>
+                  <span>${post.location}</span>
+                </p>
+              </div>
+            </div>
+            <span class="text-xs text-slate-400 font-medium">${post.timestamp.split('•')[0]}</span>
+          </div>
+
+          <!-- Post Graphic -->
+          <div class="relative aspect-[5/4] bg-slate-100 overflow-hidden group">
+            ${post.svg}
+            <!-- Zoom Hint on Hover -->
+            <div class="absolute bottom-2.5 right-2.5 bg-slate-900/75 text-white text-xs px-2.5 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-plus"></i>
+              <span>Zoom</span>
+            </div>
+            <!-- Hacker Clue Overlay Badge -->
+            <div class="clue-badge hidden absolute top-3 left-3 bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg border border-rose-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <span>${post.clueBadge}</span>
+            </div>
+          </div>
+
+          <!-- Post Footer & Caption -->
+          <div class="p-4 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-3.5 text-lg text-slate-800">
+                  <i class="fa-solid fa-heart text-rose-500"></i>
+                  <i class="fa-regular fa-comment"></i>
+                  <i class="fa-regular fa-paper-plane"></i>
+                </div>
+                <i class="fa-regular fa-bookmark text-lg text-slate-700"></i>
+              </div>
+              <p class="text-xs font-bold text-slate-900 mb-1">${post.likes}</p>
+              <p class="text-sm text-slate-800 leading-snug">
+                <span class="font-mono font-bold mr-1">alex_0924</span>${post.caption}
+              </p>
+            </div>
+
+            <!-- Inline Hacker Reveal Note -->
+            <div class="clue-detail hidden mt-3 pt-2.5 border-t border-rose-200 text-xs text-rose-800 bg-rose-50 rounded-lg p-2.5">
+              <strong class="text-rose-700">Hacker Extract:</strong> ${post.clueDetail}
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => openModal(post));
+        postsGrid.appendChild(card);
+      });
+    }
+
+    /**
+     * Open the Zoomed Post Modal
+     */
+    function openModal(post) {
+      modalImageContainer.innerHTML = post.svg;
+      modalLocation.textContent = post.location;
+      modalCaption.textContent = post.caption;
+      modalTimestamp.textContent = post.timestamp;
+      modalClueText.textContent = post.clueDetail;
+
+      modalComments.innerHTML = post.comments.map((c) => `
+        <div class="flex items-start gap-2">
+          <span class="font-mono font-bold text-xs text-slate-900">${c.user}</span>
+          <span class="text-slate-700 text-xs sm:text-sm">${c.text}</span>
+        </div>
+      `).join('');
+
+      if (hackerMode) {
+        modalClueBox.classList.remove('hidden');
+      } else {
+        modalClueBox.classList.add('hidden');
+      }
+
+      postModal.classList.remove('hidden');
+      postModal.classList.add('flex');
+    }
+
+    function closeModal() {
+      postModal.classList.add('hidden');
+      postModal.classList.remove('flex');
+    }
+
+    /**
+     * Toggle Hacker Mode (Reveals all security leaks for classroom debrief)
+     */
+    function toggleHackerMode() {
+      hackerMode = !hackerMode;
+
+      const badges = document.querySelectorAll('.clue-badge');
+      const details = document.querySelectorAll('.clue-detail');
+      const cards = document.querySelectorAll('.post-card');
+
+      if (hackerMode) {
+        hackerModeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all';
+        hackerModeIcon.className = 'fa-solid fa-eye-slash';
+        hackerModeLabel.textContent = 'Hide Clues';
+        hackerDossier.classList.remove('hidden');
+
+        clueHandle.classList.add('bg-rose-50', 'ring-2', 'ring-rose-500', 'clue-ring');
+        clueBio.classList.add('bg-rose-50', 'ring-2', 'ring-rose-400');
+
+        badges.forEach((b) => b.classList.remove('hidden'));
+        details.forEach((d) => d.classList.remove('hidden'));
+        cards.forEach((c) => c.classList.add('ring-2', 'ring-rose-400'));
+        modalClueBox.classList.remove('hidden');
+      } else {
+        hackerModeBtn.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all';
+        hackerModeIcon.className = 'fa-solid fa-eye';
+        hackerModeLabel.textContent = 'Reveal Clues';
+        hackerDossier.classList.add('hidden');
+
+        clueHandle.classList.remove('bg-rose-50', 'ring-2', 'ring-rose-500', 'clue-ring');
+        clueBio.classList.remove('bg-rose-50', 'ring-2', 'ring-rose-400');
+
+        badges.forEach((b) => b.classList.add('hidden'));
+        details.forEach((d) => d.classList.add('hidden'));
+        cards.forEach((c) => c.classList.remove('ring-2', 'ring-rose-400'));
+        modalClueBox.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Built-in 2-Minute Pair Challenge Countdown Timer
+     */
+    function updateTimerUI() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      timerDisplay.textContent = `${mins}:${secs}`;
+
+      if (timerSeconds <= 15 && timerSeconds > 0) {
+        timerDisplay.classList.add('text-amber-400');
+        timerDisplay.classList.remove('text-white', 'text-rose-400');
+      } else if (timerSeconds === 0) {
+        timerDisplay.classList.add('text-rose-400');
+        timerDisplay.classList.remove('text-white', 'text-amber-400');
+      } else {
+        timerDisplay.classList.add('text-white');
+        timerDisplay.classList.remove('text-amber-400', 'text-rose-400');
+      }
+    }
+
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerToggleBtn.textContent = 'Resume';
+        return;
+      }
+
+      if (timerSeconds === 0) {
+        timerSeconds = 120;
+        updateTimerUI();
+      }
+
+      timerToggleBtn.textContent = 'Pause';
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerUI();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerToggleBtn.textContent = 'Done!';
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerSeconds = 120;
+      timerToggleBtn.textContent = 'Start';
+      updateTimerUI();
+    }
+
+    // Event Listeners
+    hackerModeBtn.addEventListener('click', toggleHackerMode);
+    closeModalBtn.addEventListener('click', closeModal);
+    postModal.addEventListener('click', (e) => {
+      if (e.target === postModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+    timerToggleBtn.addEventListener('click', toggleTimer);
+    timerResetBtn.addEventListener('click', resetTimer);
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPosts();
+      updateTimerUI();
+    });
+  </script>
+</body>
+</html>
