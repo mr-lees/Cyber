@@ -1,637 +1,959 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interactive Password Cracking Chart</title>
-  <!-- Load Tailwind CSS -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spot the Scam — Interactive Classroom Challenge</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Google Fonts matching the presentation -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-  <!-- Load Font Awesome for icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Tone.js for subtle UI sound effects (no external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Inter & Space Grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            display: ['"Space Grotesk"', 'sans-serif'],
             sans: ['Inter', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          }
-        }
-      }
-    }
+            display: ['Space Grotesk', 'sans-serif'],
+          },
+        },
+      },
+    };
   </script>
+
+  <style>
+    /* Subtle pulse animation for newly discovered red flags */
+    @keyframes flagPop {
+      0% { transform: scale(0.97); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    .flag-found {
+      animation: flagPop 0.3s ease-out;
+    }
+    /* Custom scrollbar for chat interiors */
+    .chat-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-blue-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
 
-  <!-- Main Wrapper -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-    <!-- Header Section -->
-    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-2">
-          <i class="fa-solid fa-shield-halved"></i>
-          <span>Live Classroom Demo</span>
+  <!-- ==================== TOP NAVIGATION & CLASSROOM CONTROLS ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 shrink-0">
+          <!-- Shield Alert SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V7l7-4z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01" />
+          </svg>
         </div>
-        <h1 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
-          How Fast Can Your Password Be Cracked?
-        </h1>
-      </div>
-
-      <!-- Safety Reminder & Attacker Speed Selector -->
-      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-        <div class="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm">
-          <span class="text-slate-400 font-medium"><i class="fa-solid fa-microchip text-blue-400 mr-1.5"></i>Hacker Rig:</span>
-          <select id="speedSelect" aria-label="Select Attacker Speed" class="bg-slate-800 text-white font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
-            <option value="1e11" selected>GPU Rig (100B guesses/sec)</option>
-            <option value="1e9">Home PC (1B guesses/sec)</option>
-            <option value="1e12">Supercomputer (1T guesses/sec)</option>
-          </select>
-        </div>
-      </div>
-    </header>
-
-    <!-- Live Password Tester Card -->
-    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl mb-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-
-        <!-- Left Column: Input & Presets -->
-        <div class="lg:col-span-7 flex flex-col gap-4">
-          <div class="flex items-center justify-between">
-            <label for="passwordInput" class="text-sm font-semibold text-slate-300 uppercase tracking-wider">
-              Test a Fake Password or Passphrase
-            </label>
-            <span class="text-xs text-amber-400 font-medium flex items-center gap-1.5">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-              Never type your real password!
-            </span>
-          </div>
-
-          <!-- Input Group -->
-          <div class="relative flex items-center">
-            <input
-              type="text"
-              id="passwordInput"
-              value="taiwan26"
-              placeholder="Type an example password..."
-              autocomplete="off"
-              spellcheck="false"
-              class="w-full bg-slate-950 border-2 border-slate-700 focus:border-blue-500 rounded-xl px-4 py-4 pr-24 font-mono text-xl sm:text-2xl text-white placeholder-slate-600 focus:outline-none transition-colors"
-            >
-            <div class="absolute right-3 flex items-center gap-1">
-              <button
-                id="toggleVisibilityBtn"
-                type="button"
-                title="Hide or Show Password"
-                class="p-2.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
-              >
-                <i class="fa-solid fa-eye-slash" id="visibilityIcon"></i>
-              </button>
-              <button
-                id="clearBtn"
-                type="button"
-                title="Clear Input"
-                class="p-2.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors"
-              >
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Quick Demo Presets -->
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-slate-400 font-medium mr-1">Try presets:</span>
-            <button type="button" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-mono text-slate-200 border border-slate-700 transition-colors" data-pw="12345678">12345678</button>
-            <button type="button" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-mono text-slate-200 border border-slate-700 transition-colors" data-pw="taiwan26">taiwan26</button>
-            <button type="button" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-mono text-slate-200 border border-slate-700 transition-colors" data-pw="Pa$$w0rd!">Pa$$w0rd!</button>
-            <button type="button" class="preset-btn px-3 py-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 text-xs sm:text-sm font-mono text-blue-300 border border-blue-700/50 transition-colors" data-pw="BobaTeaIsBetter!">BobaTeaIsBetter!</button>
-            <button type="button" class="preset-btn px-3 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-xs sm:text-sm font-mono text-emerald-300 border border-emerald-700/50 transition-colors" data-pw="NightMarketMangoIce2026!">NightMarketMangoIce2026!</button>
-          </div>
-
-          <!-- Character Pool Indicators -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <div id="badgeLower" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-500 transition-all">
-              <span>a–z Lower</span>
-              <span class="font-mono font-bold">26</span>
-            </div>
-            <div id="badgeUpper" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-500 transition-all">
-              <span>A–Z Upper</span>
-              <span class="font-mono font-bold">26</span>
-            </div>
-            <div id="badgeNum" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-500 transition-all">
-              <span>0–9 Numbers</span>
-              <span class="font-mono font-bold">10</span>
-            </div>
-            <div id="badgeSym" class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-500 transition-all">
-              <span>!@# Symbols</span>
-              <span class="font-mono font-bold">32</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Column: Dramatic Time-to-Crack Readout -->
-        <div id="resultCard" class="lg:col-span-5 rounded-2xl p-6 border-2 bg-rose-950/30 border-rose-500/50 flex flex-col justify-between min-h-[210px] transition-all duration-300">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-widest text-slate-300">Estimated Time to Crack</span>
-            <span id="strengthPill" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
-              Very Weak
-            </span>
-          </div>
-
-          <div class="my-4">
-            <div id="crackTimeDisplay" class="font-display text-4xl sm:text-5xl font-bold text-rose-400 leading-tight break-words">
-              Instantly
-            </div>
-            <p id="crackNote" class="text-sm text-slate-300 mt-2">
-              Matches a common pattern or short keyspace.
-            </p>
-          </div>
-
-          <!-- Stats Footer -->
-          <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-700/60 text-xs">
-            <div>
-              <span class="text-slate-400 block">Length</span>
-              <span id="lengthStat" class="font-mono text-base font-bold text-white">8 chars</span>
-            </div>
-            <div>
-              <span class="text-slate-400 block">Possible Combinations</span>
-              <span id="comboStat" class="font-mono text-base font-bold text-white">208 Billion</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- Interactive Brute-Force Matrix Section -->
-    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
         <div>
-          <h2 class="font-display text-2xl font-bold text-white">
-            Brute-Force Reference Matrix
-          </h2>
-          <p class="text-sm text-slate-400 mt-1">
-            Click any cell to inspect. Typing above automatically highlights your password's zone.
+          <h1 class="font-display text-lg sm:text-xl font-bold text-white leading-tight">Spot the Scam</h1>
+          <p class="text-xs text-slate-400">Tap suspicious details on both phones to uncover all 8 red flags</p>
+        </div>
+      </div>
+
+      <!-- Interactive Toolbar: Score, 2-Min Timer, Sound, Language, Teacher Controls -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Score Pill -->
+        <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Found</span>
+          <span id="scoreDisplay" class="font-display text-base font-bold text-emerald-400">0 / 8</span>
+        </div>
+
+        <!-- False Alarms Pill (discourages random clicking) -->
+        <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5" title="Safe details clicked by mistake">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Misses</span>
+          <span id="missDisplay" class="font-display text-base font-bold text-slate-300">0</span>
+        </div>
+
+        <!-- 2-Minute Classroom Timer -->
+        <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5">
+          <span id="timerDisplay" class="font-display text-sm font-bold text-amber-400 w-12 text-center">02:00</span>
+          <button id="timerToggleBtn" type="button" class="px-2 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition cursor-pointer">
+            Start
+          </button>
+          <button id="timerResetBtn" type="button" title="Reset 2-minute timer" class="p-1 text-slate-400 hover:text-white rounded-lg transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5 9a7 7 0 0112.9-2M19 15a7 7 0 01-12.9 2" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- English Helper Toggle for LINE Chat -->
+        <button id="translateBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition cursor-pointer">
+          EN Subtitles: <span id="translateState" class="text-blue-400">ON</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="soundBtn" type="button" title="Toggle sound effects" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer">
+          <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7m3-10a9 9 0 010 13" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm11 4l-6 6m0-6l6 6" />
+          </svg>
+        </button>
+
+        <!-- Reveal All / Reset (Teacher Controls) -->
+        <button id="revealAllBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow transition cursor-pointer">
+          Reveal All
+        </button>
+        <button id="resetAllBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-300 transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Status Toast / Feedback Bar (replaces alert()) -->
+    <div id="feedbackBanner" class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all">
+      <div class="flex items-start gap-3">
+        <span id="feedbackIcon" class="mt-0.5 text-xl">🔍</span>
+        <div>
+          <h2 id="feedbackTitle" class="font-display font-bold text-base text-white">Pair Scan Mission</h2>
+          <p id="feedbackText" class="text-sm text-slate-300">Click or tap directly on suspicious messages, links, accounts, or requests inside either phone screen. Watch out—some messages and details are <strong class="text-emerald-400">completely normal distractors</strong>! Find all <strong class="text-red-400">4 red flags</strong> on each phone.</p>
+        </div>
+      </div>
+      <div id="progressBarWrap" class="w-full sm:w-44 shrink-0">
+        <div class="flex justify-between text-xs text-slate-400 mb-1">
+          <span>Progress</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two Phones Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+      <!-- ==================== CASE STUDY 1: LINE SCAM ==================== -->
+      <section class="flex flex-col items-center">
+        <div class="w-full max-w-md flex items-center justify-between mb-3 px-1">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full mb-1">Case Study 1</span>
+            <h2 class="font-display text-xl font-bold text-white">LINE Message from "Friend"</h2>
+          </div>
+          <span id="lineCounter" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">0 / 4 Found</span>
+        </div>
+
+        <!-- Smartphone Mockup (LINE) -->
+        <div class="w-full max-w-md bg-slate-900 rounded-[2.5rem] p-3 border-4 border-slate-700 shadow-2xl">
+          <div class="rounded-[2rem] overflow-hidden bg-[#8cabd9] flex flex-col h-[640px] relative">
+
+            <!-- Phone Status Bar -->
+            <div class="bg-[#2c3a57] text-white text-xs px-6 pt-2.5 pb-1 flex justify-between items-center font-semibold">
+              <span>9:41</span>
+              <div class="w-20 h-4 bg-black rounded-full"></div>
+              <div class="flex items-center gap-1.5">
+                <span>5G</span>
+                <span>84%</span>
+              </div>
+            </div>
+
+            <!-- LINE Header (DISTRACTOR: Normal classmate name) -->
+            <div class="bg-[#2c3a57] text-white px-4 py-2.5 flex items-center justify-between shadow-sm">
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-bold opacity-80">‹</span>
+                <button
+                  type="button"
+                  data-safe-id="safe-line-1"
+                  class="distractor-btn text-left rounded-xl px-2 py-1 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                >
+                  <span class="font-semibold text-base">宜婷 (Classmate)</span>
+                  <span class="safe-badge hidden ml-1.5 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">✓ Safe</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-4 text-slate-300 text-sm">
+                <span>🔍</span>
+                <span>📞</span>
+                <span>☰</span>
+              </div>
+            </div>
+
+            <!-- LINE Chat Body -->
+            <div class="flex-grow overflow-y-auto chat-scroll p-3.5 space-y-3 text-slate-900">
+              <!-- Yesterday's Normal Chat (DISTRACTOR) -->
+              <div class="flex justify-center">
+                <span class="bg-slate-900/25 text-white text-[11px] px-3 py-0.5 rounded-full">昨天 (Yesterday)</span>
+              </div>
+
+              <div class="flex items-start gap-2">
+                <div class="w-9 h-9 rounded-full bg-pink-200 border border-white flex items-center justify-center text-sm font-bold text-pink-800 shrink-0 shadow-sm">
+                  宜
+                </div>
+                <div class="max-w-[82%] flex items-end gap-1.5">
+                  <button
+                    type="button"
+                    data-safe-id="safe-line-2"
+                    class="distractor-btn w-full text-left bg-white rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm leading-snug text-slate-800">
+                      明天英文小考是第 5 課嗎？😅
+                    </p>
+                    <p class="en-sub text-[11px] text-slate-500 mt-1 border-t border-slate-100 pt-1 italic">
+                      "Is tomorrow's English vocab quiz on Unit 5? 😅"
+                    </p>
+                    <span class="safe-badge hidden absolute -top-2.5 -right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">✓ Safe</span>
+                  </button>
+                  <span class="text-[10px] text-slate-800/70 shrink-0 pb-1">21:14</span>
+                </div>
+              </div>
+
+              <!-- Date Pill (Neutral/Safe click target) -->
+              <div class="flex justify-center pt-1">
+                <button type="button" data-safe-id="safe-ui-time" class="distractor-btn bg-slate-900/30 text-white text-[11px] px-3 py-0.5 rounded-full border-2 border-transparent hover:border-amber-400 transition cursor-pointer">
+                  今天 (Today)
+                </button>
+              </div>
+
+              <!-- Message Row 1: Unusual Request (RED FLAG 1) -->
+              <div class="flex items-start gap-2">
+                <div class="w-9 h-9 rounded-full bg-pink-200 border border-white flex items-center justify-center text-sm font-bold text-pink-800 shrink-0 shadow-sm">
+                  宜
+                </div>
+                <div class="max-w-[82%] space-y-2">
+                  <!-- Hotspot 1 -->
+                  <button
+                    type="button"
+                    data-flag-id="line-1"
+                    class="hotspot-btn w-full text-left bg-white rounded-2xl rounded-tl-sm px-3.5 py-2.5 shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer group"
+                  >
+                    <p class="text-sm leading-snug text-slate-800">
+                      哈囉！可以幫我投票嗎？🙏<br />
+                      我參加了寵物攝影比賽，差幾票就贏了！
+                    </p>
+                    <p class="en-sub text-[11px] text-slate-500 mt-1 border-t border-slate-100 pt-1 italic">
+                      "Hello! Can you vote for me? I entered a pet photo contest and only need a few more votes to win!"
+                    </p>
+                    <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #1</span>
+                  </button>
+
+                  <!-- DISTRACTOR: Harmless casual comment -->
+                  <button
+                    type="button"
+                    data-safe-id="safe-line-3"
+                    class="distractor-btn w-full text-left bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800">
+                      我放的是我家柴犬去公園玩的照片 🐶✨
+                    </p>
+                    <p class="en-sub text-[11px] text-slate-500 mt-1 border-t border-slate-100 pt-1 italic">
+                      "I submitted a photo of my Shiba Inu playing at the park 🐶✨"
+                    </p>
+                    <span class="safe-badge hidden absolute -top-2.5 -right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">✓ Safe</span>
+                  </button>
+
+                  <!-- Hotspot 2: Fake Domain URL -->
+                  <button
+                    type="button"
+                    data-flag-id="line-2"
+                    class="hotspot-btn w-full text-left bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800">
+                      網址：<span class="text-blue-600 underline break-all font-medium">https://line-activity.vote-contest.com.tw/auth</span>
+                    </p>
+                    <p class="en-sub text-[11px] text-slate-500 mt-1 border-t border-slate-100 pt-1 italic">
+                      Link: https://line-activity.vote-contest.com.tw/auth
+                    </p>
+                    <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #2</span>
+                  </button>
+
+                  <!-- Hotspot 3: Fake LINE Login Card -->
+                  <button
+                    type="button"
+                    data-flag-id="line-3"
+                    class="hotspot-btn w-full text-left bg-white rounded-2xl overflow-hidden shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <div class="bg-[#06C755]/15 py-5 px-4 flex flex-col items-center justify-center border-b border-slate-100">
+                      <span class="font-display font-bold text-xl text-[#06C755] tracking-tight">LINE 投票系統</span>
+                      <span class="text-[11px] text-slate-600 mt-0.5">Official Voting Portal</span>
+                    </div>
+                    <div class="px-3.5 py-2.5">
+                      <p class="text-xs font-bold text-slate-800">點擊立即投票 — 請登入 LINE 並輸入簡訊驗證碼</p>
+                      <p class="en-sub text-[11px] text-slate-500 mt-0.5 italic">
+                        "Click to vote now — Please log in with LINE &amp; enter your SMS verification code."
+                      </p>
+                    </div>
+                    <span class="flag-badge hidden absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #3</span>
+                  </button>
+
+                  <!-- Hotspot 4: Artificial Urgency -->
+                  <div class="flex items-end gap-1.5">
+                    <button
+                      type="button"
+                      data-flag-id="line-4"
+                      class="hotspot-btn w-full text-left bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                    >
+                      <p class="text-sm text-slate-800">
+                        投票今晚 12 點就截止了！拜託現在馬上幫我投一票 🙏🙏
+                      </p>
+                      <p class="en-sub text-[11px] text-slate-500 mt-1 border-t border-slate-100 pt-1 italic">
+                        "Voting closes tonight at midnight! Please vote for me RIGHT NOW!"
+                      </p>
+                      <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #4</span>
+                    </button>
+                    <span class="text-[10px] text-slate-800/70 shrink-0 pb-1">19:02</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- LINE Bottom Input Bar -->
+            <div class="bg-white px-3 py-2.5 flex items-center gap-2.5 border-t border-slate-200 text-slate-500">
+              <span class="text-lg font-bold">+</span>
+              <span>📷</span>
+              <span>🖼️</span>
+              <div class="flex-grow bg-slate-100 rounded-full px-3.5 py-1.5 text-xs text-slate-400">Aa</div>
+              <span>🎤</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Discovered Flags List for Phone 1 -->
+        <div id="lineFindings" class="w-full max-w-md mt-4 space-y-2">
+          <!-- Dynamically populated as students click red flags -->
+        </div>
+      </section>
+
+      <!-- ==================== CASE STUDY 2: INSTAGRAM DM SCAM ==================== -->
+      <section class="flex flex-col items-center">
+        <div class="w-full max-w-md flex items-center justify-between mb-3 px-1">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-pink-400 bg-pink-500/10 border border-pink-500/30 px-2.5 py-0.5 rounded-full mb-1">Case Study 2</span>
+            <h2 class="font-display text-xl font-bold text-white">Instagram DM from "Brand"</h2>
+          </div>
+          <span id="igCounter" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">0 / 4 Found</span>
+        </div>
+
+        <!-- Smartphone Mockup (Instagram) -->
+        <div class="w-full max-w-md bg-slate-900 rounded-[2.5rem] p-3 border-4 border-slate-700 shadow-2xl">
+          <div class="rounded-[2rem] overflow-hidden bg-white flex flex-col h-[640px] relative text-slate-900">
+
+            <!-- Phone Status Bar -->
+            <div class="bg-white text-slate-900 text-xs px-6 pt-2.5 pb-1 flex justify-between items-center font-semibold">
+              <span>9:41</span>
+              <div class="w-20 h-4 bg-black rounded-full"></div>
+              <div class="flex items-center gap-1.5">
+                <span>5G</span>
+                <span>84%</span>
+              </div>
+            </div>
+
+            <!-- Instagram DM Header (RED FLAG 5: Suspicious Account) -->
+            <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xl font-semibold text-slate-700">‹</span>
+                <button
+                  type="button"
+                  data-flag-id="ig-1"
+                  class="hotspot-btn flex items-center gap-2.5 text-left rounded-xl p-1.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                >
+                  <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-0.5 shrink-0">
+                    <div class="w-full h-full rounded-full bg-slate-900 text-white flex items-center justify-center font-display text-sm font-bold">
+                      A
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1">
+                      <span class="font-bold text-sm text-slate-900">aura_trends_asia_2026</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">0 mutual followers • Joined this week</p>
+                  </div>
+                  <span class="flag-badge hidden absolute -top-1.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #5</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-3 text-slate-700 text-base pr-1">
+                <span>📞</span>
+                <span>📹</span>
+              </div>
+            </div>
+
+            <!-- Instagram Chat Body -->
+            <div class="flex-grow overflow-y-auto chat-scroll p-3.5 space-y-3 bg-white">
+              <!-- Timestamp (Neutral/Safe click target) -->
+              <div class="text-center">
+                <button type="button" data-safe-id="safe-ui-time" class="distractor-btn text-[11px] text-slate-400 font-medium px-2 py-0.5 rounded-full border-2 border-transparent hover:border-amber-400 transition cursor-pointer">
+                  7:32 AM
+                </button>
+              </div>
+
+              <!-- DM Messages Column -->
+              <div class="flex items-end gap-2">
+                <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center font-display text-xs font-bold shrink-0">
+                  A
+                </div>
+                <div class="max-w-[84%] space-y-2">
+                  <!-- DISTRACTOR: Harmless greeting / brand intro -->
+                  <button
+                    type="button"
+                    data-safe-id="safe-ig-1"
+                    class="distractor-btn w-full text-left bg-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800 leading-snug">
+                      Hi there! 👋 We're a streetwear label launching our new Fall/Winter hoodies and tote bags in Taiwan. 🧥🎒
+                    </p>
+                    <span class="safe-badge hidden absolute -top-2.5 -right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">✓ Safe</span>
+                  </button>
+
+                  <!-- Hotspot 6: Too Good To Be True Offer -->
+                  <button
+                    type="button"
+                    data-flag-id="ig-2"
+                    class="hotspot-btn w-full text-left bg-slate-100 rounded-2xl px-3.5 py-2.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800 leading-snug">
+                      We love your style 😍 We'd love to make you an official brand ambassador! ✨<br /><br />
+                      You'll get <strong>5 FREE outfits</strong> every month &amp; be featured on our page!
+                    </p>
+                    <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #6</span>
+                  </button>
+
+                  <!-- DISTRACTOR: Harmless question / polite sign-off -->
+                  <button
+                    type="button"
+                    data-safe-id="safe-ig-2"
+                    class="distractor-btn w-full text-left bg-slate-100 rounded-2xl px-3.5 py-2.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800 leading-snug">
+                      Let us know what size you usually wear (S / M / L) and your favorite color!
+                    </p>
+                    <span class="safe-badge hidden absolute -top-2.5 -right-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">✓ Safe</span>
+                  </button>
+
+                  <!-- Hotspot 7: Upfront Payment Fee -->
+                  <button
+                    type="button"
+                    data-flag-id="ig-3"
+                    class="hotspot-btn w-full text-left bg-slate-100 rounded-2xl px-3.5 py-2.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800 leading-snug">
+                      Just pay a small <strong>NT$350</strong> registration / shipping fee via bank transfer to start today!
+                    </p>
+                    <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #7</span>
+                  </button>
+
+                  <!-- Hotspot 8: Unofficial Shortened URL -->
+                  <button
+                    type="button"
+                    data-flag-id="ig-4"
+                    class="hotspot-btn w-full text-left bg-slate-100 rounded-2xl px-3.5 py-2.5 border-2 border-transparent hover:border-amber-400 transition relative cursor-pointer"
+                  >
+                    <p class="text-sm text-slate-800">
+                      Claim your spot here before it's gone:<br />
+                      <span class="text-blue-600 underline font-medium break-all">tinyurl.com/auratrends-tw-promo</span> 🛍️
+                    </p>
+                    <span class="flag-badge hidden absolute -top-2.5 -right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">🚩 #8</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Instagram Message Request Footer (DISTRACTOR: Built-in safety feature) -->
+            <div class="px-4 py-1.5 bg-slate-50 border-t border-slate-100 text-center">
+              <button
+                type="button"
+                data-safe-id="safe-ig-3"
+                class="distractor-btn inline-flex items-center gap-1.5 text-[11px] text-slate-500 px-2.5 py-1 rounded-xl border-2 border-transparent hover:border-amber-400 transition cursor-pointer"
+              >
+                <span>Accept message request from aura_trends_asia_2026?</span>
+                <span class="safe-badge hidden bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">✓ Safe</span>
+              </button>
+            </div>
+            <div class="bg-white px-3 py-2.5 flex items-center gap-2 border-t border-slate-200">
+              <div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center text-sm">📷</div>
+              <div class="flex-grow bg-slate-100 rounded-full px-4 py-1.5 text-xs text-slate-400">Message...</div>
+              <span class="text-slate-600 text-sm px-1">🎤</span>
+              <span class="text-slate-600 text-sm px-1">🖼️</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Discovered Flags List for Phone 2 -->
+        <div id="igFindings" class="w-full max-w-md mt-4 space-y-2">
+          <!-- Dynamically populated as students click red flags -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ==================== GOLDEN RULE DEBRIEF BANNER ==================== -->
+    <section id="victoryBanner" class="hidden mt-10 rounded-3xl bg-gradient-to-r from-blue-900/60 via-slate-900 to-emerald-900/50 border border-emerald-500/40 p-6 sm:p-8 shadow-2xl">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-2">
+          <span class="inline-block text-xs font-bold uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">All 8 Red Flags Uncovered!</span>
+          <h3 class="font-display text-2xl sm:text-3xl font-bold text-white">Scam Spotter Complete</h3>
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl">
+            <strong class="text-amber-300">Golden Rule:</strong> Never log into your account through a link sent in a chat, and never pay upfront fees for "free" brand deals. If a friend sends a strange request, <strong>call them or ask them in person</strong> to verify.
           </p>
         </div>
-
-        <!-- Color Legend -->
-        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/25 text-rose-300 border border-rose-500/40">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Instant – Mins
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-600/25 text-amber-300 border border-amber-500/40">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Hours – Weeks
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/20 text-yellow-200 border border-yellow-500/40">
-            <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span> Months – Years
-          </span>
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600/25 text-emerald-300 border border-emerald-500/40">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Centuries+
-          </span>
-        </div>
-      </div>
-
-      <!-- Responsive Table Wrapper -->
-      <div class="overflow-x-auto rounded-xl border border-slate-800">
-        <table class="w-full text-center border-collapse min-w-[680px]">
-          <thead>
-            <tr class="bg-slate-950 text-slate-300 text-xs sm:text-sm uppercase tracking-wider">
-              <th class="py-3.5 px-3 font-display font-bold border-b border-r border-slate-800 w-24">Length</th>
-              <th class="py-3.5 px-3 font-display font-bold border-b border-r border-slate-800">
-                Numbers Only
-                <span class="block text-[11px] font-mono text-slate-500 font-normal mt-0.5">0–9 (10)</span>
-              </th>
-              <th class="py-3.5 px-3 font-display font-bold border-b border-r border-slate-800">
-                Lowercase Only
-                <span class="block text-[11px] font-mono text-slate-500 font-normal mt-0.5">a–z (26)</span>
-              </th>
-              <th class="py-3.5 px-3 font-display font-bold border-b border-r border-slate-800">
-                Upper &amp; Lower
-                <span class="block text-[11px] font-mono text-slate-500 font-normal mt-0.5">a–z, A–Z (52)</span>
-              </th>
-              <th class="py-3.5 px-3 font-display font-bold border-b border-r border-slate-800">
-                Letters + Numbers
-                <span class="block text-[11px] font-mono text-slate-500 font-normal mt-0.5">a–Z, 0–9 (62)</span>
-              </th>
-              <th class="py-3.5 px-3 font-display font-bold border-b border-slate-800">
-                All Characters
-                <span class="block text-[11px] font-mono text-slate-500 font-normal mt-0.5">a–Z, 0–9, !@# (94)</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody id="matrixBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm font-medium">
-            <!-- Dynamically populated by JavaScript -->
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Cell Inspector Bar (Message Box for Clicked Cell) -->
-      <div id="cellInspector" class="mt-4 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-slate-300">
-        <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-circle-info text-blue-400"></i>
-          <span id="inspectorText">Tip: Notice how jumping from 8 characters to 14+ characters changes crack time from seconds to centuries!</span>
-        </div>
-        <span class="text-xs font-mono text-slate-500">Assumes pure brute-force (no dictionary words)</span>
+        <button id="playAgainBtn" type="button" class="shrink-0 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg transition cursor-pointer">
+          Play Again
+        </button>
       </div>
     </section>
 
-  </div>
+  </main>
 
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    Digital Literacy &amp; Cybersecurity Workshop • Interactive Classroom Activity
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
     /**
-     * Interactive Password Cracking Chart Logic
-     * Calculates brute-force keyspace, estimated crack times, and updates
-     * both the live simulator and the reference matrix.
+     * Red Flag Metadata Dictionary
+     * Maps each clickable hotspot ID to its phone category, label, and student-friendly explanation.
      */
+    const RED_FLAGS = {
+      'line-1': {
+        phone: 'line',
+        number: 1,
+        title: 'Unusual Tone & Sudden Favor',
+        detail: 'Hacked accounts often send generic, slightly formal messages ("Hello! Can you vote for me?") that do not sound like how your classmate normally texts.',
+      },
+      'line-2': {
+        phone: 'line',
+        number: 2,
+        title: 'Fake Lookalike Domain',
+        detail: 'The URL uses "line-activity.vote-contest.com.tw/auth"—not the official "line.me" domain. Scammers put brand names at the start of a fake web address to trick you.',
+      },
+      'line-3': {
+        phone: 'line',
+        number: 3,
+        title: 'Login & SMS Code Trap',
+        detail: 'A real photo contest never needs your LINE password or SMS verification code. Giving away that code lets the scammer hijack your account and message all your friends.',
+      },
+      'line-4': {
+        phone: 'line',
+        number: 4,
+        title: 'Artificial Urgency',
+        detail: '"Closes tonight at midnight! Do it RIGHT NOW!" Scammers create time pressure so you click fast without pausing to think or double-check.',
+      },
+      'ig-1': {
+        phone: 'ig',
+        number: 5,
+        title: 'Brand-New / Unverified Account',
+        detail: 'Generic handle ("aura_trends_asia_2026"), zero mutual followers, and joined this week. Real brands have established profiles, tagged customer photos, and official websites.',
+      },
+      'ig-2': {
+        phone: 'ig',
+        number: 6,
+        title: 'Too Good To Be True Offer',
+        detail: 'Randomly offering 5 free outfits every month to a stranger is classic bait designed to trigger excitement and lower your guard.',
+      },
+      'ig-3': {
+        phone: 'ig',
+        number: 7,
+        title: 'Upfront Fee ("Shipping / Registration")',
+        detail: 'Real brand sponsorships pay YOU—they never ask you to transfer NT$350 upfront. Once you pay, the account blocks you or steals your payment details.',
+      },
+      'ig-4': {
+        phone: 'ig',
+        number: 8,
+        title: 'Unofficial Shortened URL',
+        detail: 'Links like "tinyurl.com/..." hide the real destination website, making it impossible to see if it leads to a phishing page or malware.',
+      },
+    };
 
-    // Common breached/dictionary passwords to flag immediately during class demos
-    const COMMON_PASSWORDS = new Set([
-      'password', '123456', '12345678', '123456789', 'qwerty', 'abc123',
-      '111111', '123123', 'iloveyou', 'admin', 'welcome', 'monkey',
-      'dragon', 'football', 'baseball', 'letmein', 'password1', 'password123',
-      'pa$$w0rd!', 'p@ssw0rd', 'p@ssword', 'qwerty123', '00000000', '88888888'
-    ]);
+    /**
+     * Non-Red-Flag Distractors Metadata Dictionary
+     * Explains why harmless messages or normal UI details are NOT red flags.
+     */
+    const SAFE_DISTRACTORS = {
+      'safe-line-1': {
+        title: 'Normal Contact Name (Not a Red Flag by Itself)',
+        detail: 'Seeing a real classmate’s name is completely normal. Scammers hijack real friends’ accounts—so the name itself isn’t the red flag, the suspicious link and login request are!',
+      },
+      'safe-line-2': {
+        title: 'Normal Classmate Small Talk',
+        detail: 'Asking about tomorrow’s English quiz is casual, natural, and asks for no links, money, or logins. Notice how different this casual tone is compared to today’s formal scam message!',
+      },
+      'safe-line-3': {
+        title: 'Harmless Detail (Shiba Inu Mention)',
+        detail: 'Mentioning a pet photo isn’t dangerous on its own. Scammers mix in friendly, believable details to make their story feel real before sending the fake link.',
+      },
+      'safe-ig-1': {
+        title: 'Normal Brand Introduction',
+        detail: 'A polite greeting explaining what products a brand sells is standard marketing—it doesn’t ask for money, passwords, or clicks on suspicious links.',
+      },
+      'safe-ig-2': {
+        title: 'Harmless Sizing Question',
+        detail: 'Asking for your T-shirt size or favorite color doesn’t expose private data or steal money. The real red flag comes right after when they demand an upfront NT$350 fee.',
+      },
+      'safe-ig-3': {
+        title: 'Built-In Instagram Safety Feature',
+        detail: 'The "Accept message request" bar is actually Instagram protecting you! It separates DMs from strangers so you can inspect or delete them safely.',
+      },
+      'safe-ui-time': {
+        title: 'Standard App Timestamp',
+        detail: 'Dates and timestamps are normal app UI. Focus on the sender’s account, URLs, urgency, and requests for money or verification codes.',
+      },
+    };
 
-    // Matrix configuration: Rows (lengths) and Columns (character pool categories)
-    const MATRIX_LENGTHS = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18];
-    const MATRIX_COLUMNS = [
-      { id: 'num', label: 'Numbers Only', pool: 10 },
-      { id: 'lower', label: 'Lowercase Only', pool: 26 },
-      { id: 'alpha', label: 'Upper & Lower', pool: 52 },
-      { id: 'alphanum', label: 'Letters + Numbers', pool: 62 },
-      { id: 'all', label: 'All Characters', pool: 94 }
-    ];
+    // Application State
+    const foundFlags = new Set();
+    const checkedDistractors = new Set();
+    let falseAlarms = 0;
+    let soundEnabled = true;
+    let showEnglishSubtitles = true;
+    let timerSeconds = 120; // 2 minutes for classroom pair scan
+    let timerInterval = null;
+    let synth = null;
 
     // DOM Elements
-    const passwordInput = document.getElementById('passwordInput');
-    const speedSelect = document.getElementById('speedSelect');
-    const toggleVisibilityBtn = document.getElementById('toggleVisibilityBtn');
-    const visibilityIcon = document.getElementById('visibilityIcon');
-    const clearBtn = document.getElementById('clearBtn');
-    const presetBtns = document.querySelectorAll('.preset-btn');
-
-    const badgeLower = document.getElementById('badgeLower');
-    const badgeUpper = document.getElementById('badgeUpper');
-    const badgeNum = document.getElementById('badgeNum');
-    const badgeSym = document.getElementById('badgeSym');
-
-    const resultCard = document.getElementById('resultCard');
-    const strengthPill = document.getElementById('strengthPill');
-    const crackTimeDisplay = document.getElementById('crackTimeDisplay');
-    const crackNote = document.getElementById('crackNote');
-    const lengthStat = document.getElementById('lengthStat');
-    const comboStat = document.getElementById('comboStat');
-
-    const matrixBody = document.getElementById('matrixBody');
-    const inspectorText = document.getElementById('inspectorText');
-
-    /**
-     * Format large numbers into human-readable strings (e.g., 208 Billion, 4.7 x 10^23)
-     */
-    function formatCombinations(num) {
-      if (num === 0) return '0';
-      if (num < 1e3) return Math.round(num).toLocaleString();
-      if (num < 1e6) return (num / 1e3).toFixed(1) + ' Thousand';
-      if (num < 1e9) return (num / 1e6).toFixed(1) + ' Million';
-      if (num < 1e12) return (num / 1e9).toFixed(1) + ' Billion';
-      if (num < 1e15) return (num / 1e12).toFixed(1) + ' Trillion';
-      if (num < 1e18) return (num / 1e15).toFixed(1) + ' Quadrillion';
-      return num.toExponential(2).replace('e+', ' × 10^');
-    }
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const missDisplay = document.getElementById('missDisplay');
+    const lineCounter = document.getElementById('lineCounter');
+    const igCounter = document.getElementById('igCounter');
+    const progressBar = document.getElementById('progressBar');
+    const progressPercent = document.getElementById('progressPercent');
+    const feedbackBanner = document.getElementById('feedbackBanner');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const feedbackText = document.getElementById('feedbackText');
+    const lineFindings = document.getElementById('lineFindings');
+    const igFindings = document.getElementById('igFindings');
+    const victoryBanner = document.getElementById('victoryBanner');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+    const timerResetBtn = document.getElementById('timerResetBtn');
+    const translateBtn = document.getElementById('translateBtn');
+    const translateState = document.getElementById('translateState');
+    const soundBtn = document.getElementById('soundBtn');
+    const soundOnIcon = document.getElementById('soundOnIcon');
+    const soundOffIcon = document.getElementById('soundOffIcon');
+    const revealAllBtn = document.getElementById('revealAllBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+    const playAgainBtn = document.getElementById('playAgainBtn');
 
     /**
-     * Convert seconds into a concise, dramatic human-readable duration + risk tier
-     * Tiers: 'critical', 'weak', 'moderate', 'strong'
+     * Play subtle synthesized sound via Tone.js (wrapped in try/catch for browser autoplay rules).
+     * @param {'found'|'safe'|'win'} type
      */
-    function formatDuration(seconds) {
-      if (seconds < 1) {
-        return { text: 'Instantly', short: 'Instantly', tier: 'critical' };
-      }
-      if (seconds < 60) {
-        const s = Math.round(seconds);
-        return { text: `${s} Second${s === 1 ? '' : 's'}`, short: `${s} sec`, tier: 'critical' };
-      }
-      const minutes = seconds / 60;
-      if (minutes < 60) {
-        const m = Math.round(minutes);
-        return { text: `${m} Minute${m === 1 ? '' : 's'}`, short: `${m} min`, tier: 'critical' };
-      }
-      const hours = minutes / 60;
-      if (hours < 24) {
-        const h = Math.round(hours);
-        return { text: `${h} Hour${h === 1 ? '' : 's'}`, short: `${h} hrs`, tier: 'weak' };
-      }
-      const days = hours / 24;
-      if (days < 7) {
-        const d = Math.round(days);
-        return { text: `${d} Day${d === 1 ? '' : 's'}`, short: `${d} days`, tier: 'weak' };
-      }
-      const weeks = days / 7;
-      if (weeks < 4.5) {
-        const w = Math.round(weeks);
-        return { text: `${w} Week${w === 1 ? '' : 's'}`, short: `${w} wks`, tier: 'weak' };
-      }
-      const months = days / 30.44;
-      if (months < 12) {
-        const mo = Math.round(months);
-        return { text: `${mo} Month${mo === 1 ? '' : 's'}`, short: `${mo} mos`, tier: 'moderate' };
-      }
-      const years = days / 365.25;
-      if (years < 100) {
-        const y = Math.round(years);
-        return { text: `${y} Year${y === 1 ? '' : 's'}`, short: `${y} yrs`, tier: 'moderate' };
-      }
-      if (years < 1e3) {
-        const y = Math.round(years);
-        return { text: `${y.toLocaleString()} Years`, short: `${y} yrs`, tier: 'strong' };
-      }
-      if (years < 1e6) {
-        const k = Math.round(years / 1e3);
-        return { text: `${k.toLocaleString()}k Years`, short: `${k}k yrs`, tier: 'strong' };
-      }
-      if (years < 1e9) {
-        const m = Math.round(years / 1e6);
-        return { text: `${m.toLocaleString()} Million Years`, short: `${m}M yrs`, tier: 'strong' };
-      }
-      if (years < 1e12) {
-        const b = Math.round(years / 1e9);
-        return { text: `${b.toLocaleString()} Billion Years`, short: `${b}B yrs`, tier: 'strong' };
-      }
-      if (years < 1e15) {
-        const t = Math.round(years / 1e12);
-        return { text: `${t.toLocaleString()} Trillion Years`, short: `${t}T yrs`, tier: 'strong' };
-      }
-      return { text: 'Quintillions of Years', short: '1Q+ yrs', tier: 'strong' };
-    }
-
-    /**
-     * Get Tailwind color classes for a given security tier
-     */
-    function getCellClasses(tier) {
-      switch (tier) {
-        case 'critical':
-          return 'bg-rose-600/20 text-rose-300 hover:bg-rose-600/35';
-        case 'weak':
-          return 'bg-amber-600/20 text-amber-300 hover:bg-amber-600/35';
-        case 'moderate':
-          return 'bg-yellow-500/15 text-yellow-200 hover:bg-yellow-500/30';
-        case 'strong':
-          return 'bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/35';
-        default:
-          return 'bg-slate-900 text-slate-400';
-      }
-    }
-
-    /**
-     * Analyze a password string for character classes and map it to a matrix column
-     */
-    function analyzePassword(pw) {
-      const length = pw.length;
-      const hasLower = /[a-z]/.test(pw);
-      const hasUpper = /[A-Z]/.test(pw);
-      const hasNum = /[0-9]/.test(pw);
-      const hasSym = /[^a-zA-Z0-9]/.test(pw);
-
-      let pool = 0;
-      if (hasLower) pool += 26;
-      if (hasUpper) pool += 26;
-      if (hasNum) pool += 10;
-      if (hasSym) pool += 32;
-
-      // Determine best matching matrix column ID
-      let colId = null;
-      if (length > 0) {
-        if (hasSym) {
-          colId = 'all';
-        } else if (hasNum && (hasLower || hasUpper)) {
-          colId = 'alphanum';
-        } else if (hasNum && !hasLower && !hasUpper) {
-          colId = 'num';
-        } else if (hasLower && hasUpper) {
-          colId = 'alpha';
-        } else {
-          colId = 'lower';
+    function playSound(type) {
+      if (!soundEnabled || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          Tone.start();
         }
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 },
+          }).toDestination();
+          synth.volume.value = -10;
+        }
+        const now = Tone.now();
+        if (type === 'found') {
+          synth.triggerAttackRelease(['E5', 'G#5'], '16n', now);
+        } else if (type === 'safe') {
+          synth.triggerAttackRelease('C4', '32n', now);
+        } else if (type === 'win') {
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.1);
+          synth.triggerAttackRelease('G5', '16n', now + 0.2);
+          synth.triggerAttackRelease('C6', '8n', now + 0.3);
+        }
+      } catch (err) {
+        console.warn('Audio playback skipped:', err);
       }
-
-      return { length, hasLower, hasUpper, hasNum, hasSym, pool, colId };
     }
 
     /**
-     * Update active/inactive visual state of a character pool badge
+     * Update the top feedback banner with contextual guidance.
      */
-    function setBadgeState(el, active) {
-      if (active) {
-        el.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-500/50 text-xs font-semibold text-blue-300 transition-all';
+    function setFeedback(icon, title, message, tone = 'neutral') {
+      feedbackIcon.textContent = icon;
+      feedbackTitle.textContent = title;
+      feedbackText.innerHTML = message;
+
+      feedbackBanner.classList.remove(
+        'border-slate-800', 'border-red-500/60', 'border-emerald-500/60', 'border-amber-500/60'
+      );
+      if (tone === 'found') {
+        feedbackBanner.classList.add('border-red-500/60');
+      } else if (tone === 'win') {
+        feedbackBanner.classList.add('border-emerald-500/60');
+      } else if (tone === 'warn') {
+        feedbackBanner.classList.add('border-amber-500/60');
       } else {
-        el.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-500 transition-all';
+        feedbackBanner.classList.add('border-slate-800');
       }
     }
 
     /**
-     * Render the Brute-Force Reference Matrix table
+     * Append a clean explanation card under the corresponding phone.
      */
-    function renderMatrix(activeLength, activeColId) {
-      const guessesPerSec = Number(speedSelect.value);
-      matrixBody.innerHTML = '';
+    function renderFindingCard(flagId) {
+      const data = RED_FLAGS[flagId];
+      const container = data.phone === 'line' ? lineFindings : igFindings;
 
-      // Find closest row length to highlight (if length > 18, highlight 18; if < 6, highlight 6)
-      let highlightRowLen = null;
-      if (activeLength > 0) {
-        if (activeLength <= MATRIX_LENGTHS[0]) {
-          highlightRowLen = MATRIX_LENGTHS[0];
-        } else if (activeLength >= MATRIX_LENGTHS[MATRIX_LENGTHS.length - 1]) {
-          highlightRowLen = MATRIX_LENGTHS[MATRIX_LENGTHS.length - 1];
+      // Avoid duplicates
+      if (document.getElementById(`card-${flagId}`)) return;
+
+      const card = document.createElement('div');
+      card.id = `card-${flagId}`;
+      card.className = 'flag-found rounded-2xl bg-slate-900 border border-red-500/40 p-3.5 shadow-md flex items-start gap-3';
+      card.innerHTML = `
+        <span class="shrink-0 w-7 h-7 rounded-lg bg-red-500/20 text-red-400 font-display font-bold text-xs flex items-center justify-center border border-red-500/30">
+          #${data.number}
+        </span>
+        <div>
+          <h4 class="font-display font-bold text-sm text-white">${data.title}</h4>
+          <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${data.detail}</p>
+        </div>
+      `;
+      container.appendChild(card);
+    }
+
+    /**
+     * Refresh all counters, progress bars, and completion state.
+     */
+    function updateStats() {
+      const totalFound = foundFlags.size;
+      const lineCount = [...foundFlags].filter((id) => id.startsWith('line-')).length;
+      const igCount = [...foundFlags].filter((id) => id.startsWith('ig-')).length;
+      const pct = Math.round((totalFound / 8) * 100);
+
+      scoreDisplay.textContent = `${totalFound} / 8`;
+      lineCounter.textContent = `${lineCount} / 4 Found`;
+      igCounter.textContent = `${igCount} / 4 Found`;
+      progressBar.style.width = `${pct}%`;
+      progressPercent.textContent = `${pct}%`;
+
+      if (lineCount === 4) {
+        lineCounter.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
+      } else {
+        lineCounter.className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300';
+      }
+
+      if (igCount === 4) {
+        igCounter.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
+      } else {
+        igCounter.className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300';
+      }
+
+      if (totalFound === 8) {
+        victoryBanner.classList.remove('hidden');
+        setFeedback(
+          '🏆',
+          'All 8 Red Flags Found!',
+          'Awesome detective work! Scroll down to review the Golden Rule with the class.',
+          'win'
+        );
+      } else {
+        victoryBanner.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Mark a specific red flag as discovered.
+     */
+    function discoverFlag(flagId, silent = false) {
+      const btn = document.querySelector(`[data-flag-id="${flagId}"]`);
+      if (!btn) return;
+
+      const alreadyFound = foundFlags.has(flagId);
+      const data = RED_FLAGS[flagId];
+
+      foundFlags.add(flagId);
+
+      // Visual highlight on phone screen
+      btn.classList.remove('border-transparent', 'hover:border-amber-400');
+      btn.classList.add('border-red-500', 'ring-2', 'ring-red-500/40', 'bg-red-50', 'flag-found');
+      const badge = btn.querySelector('.flag-badge');
+      if (badge) badge.classList.remove('hidden');
+
+      renderFindingCard(flagId);
+      updateStats();
+
+      if (!silent) {
+        if (foundFlags.size === 8 && !alreadyFound) {
+          playSound('win');
         } else {
-          // Exact match or closest lower length in table
-          highlightRowLen = MATRIX_LENGTHS.reduce((prev, curr) =>
-            curr <= activeLength ? curr : prev
+          playSound('found');
+          setFeedback(
+            '🚩',
+            `Red Flag #${data.number}: ${data.title}`,
+            data.detail,
+            'found'
           );
         }
       }
-
-      MATRIX_LENGTHS.forEach((len) => {
-        const tr = document.createElement('tr');
-        tr.className = 'transition-colors';
-
-        // Row header (Length)
-        const th = document.createElement('th');
-        th.className = 'py-3 px-3 font-display font-bold text-slate-200 bg-slate-950/80 border-r border-slate-800';
-        th.textContent = len === 18 ? '18+' : len;
-        tr.appendChild(th);
-
-        // Matrix cells
-        MATRIX_COLUMNS.forEach((col) => {
-          const combinations = Math.pow(col.pool, len);
-          const seconds = combinations / guessesPerSec;
-          const duration = formatDuration(seconds);
-
-          const td = document.createElement('td');
-          const isMatch = (len === highlightRowLen && col.id === activeColId);
-
-          let cellClass = `py-3 px-2 cursor-pointer border-r border-slate-800/60 last:border-r-0 transition-all duration-200 select-none ${getCellClasses(duration.tier)}`;
-          if (isMatch) {
-            cellClass += ' ring-2 ring-inset ring-white font-bold shadow-lg scale-[1.02] relative z-10';
-          }
-
-          td.className = cellClass;
-          td.textContent = duration.short;
-
-          // Click listener to show details in the inspector bar
-          td.addEventListener('click', () => {
-            inspectorText.innerHTML = `
-              <strong class="text-white">${len} characters (${col.label})</strong>:
-              <span class="font-mono text-blue-300">${formatCombinations(combinations)}</span> combinations &rarr;
-              Cracked in <strong class="text-white">${duration.text}</strong> at current rig speed.
-            `;
-          });
-
-          tr.appendChild(td);
-        });
-
-        matrixBody.appendChild(tr);
-      });
     }
 
     /**
-     * Main update loop: runs whenever the user types or changes attacker speed
+     * Reset all discovered flags and UI state.
      */
-    function updateSimulator() {
-      try {
-        const pw = passwordInput.value;
-        const guessesPerSec = Number(speedSelect.value);
-        const analysis = analyzePassword(pw);
+    function resetAll() {
+      foundFlags.clear();
+      checkedDistractors.clear();
+      falseAlarms = 0;
+      missDisplay.textContent = '0';
+      missDisplay.className = 'font-display text-base font-bold text-slate-300';
 
-        // Update character badges
-        setBadgeState(badgeLower, analysis.hasLower);
-        setBadgeState(badgeUpper, analysis.hasUpper);
-        setBadgeState(badgeNum, analysis.hasNum);
-        setBadgeState(badgeSym, analysis.hasSym);
+      document.querySelectorAll('.hotspot-btn').forEach((btn) => {
+        btn.classList.remove('border-red-500', 'ring-2', 'ring-red-500/40', 'bg-red-50', 'flag-found');
+        btn.classList.add('border-transparent', 'hover:border-amber-400');
+        const badge = btn.querySelector('.flag-badge');
+        if (badge) badge.classList.add('hidden');
+      });
+      document.querySelectorAll('.distractor-btn').forEach((btn) => {
+        btn.classList.remove('border-emerald-500/70', 'ring-2', 'ring-emerald-500/20');
+        btn.classList.add('border-transparent', 'hover:border-amber-400');
+        const badge = btn.querySelector('.safe-badge');
+        if (badge) badge.classList.add('hidden');
+      });
+      lineFindings.innerHTML = '';
+      igFindings.innerHTML = '';
+      updateStats();
+      setFeedback(
+        '🔍',
+        'Pair Scan Mission',
+        'Click or tap directly on suspicious messages, links, accounts, or requests inside either phone screen. Watch out—some messages and details are <strong class="text-emerald-400">completely normal distractors</strong>! Find all <strong class="text-red-400">4 red flags</strong> on each phone.',
+        'neutral'
+      );
+    }
 
-        lengthStat.textContent = `${analysis.length} char${analysis.length === 1 ? '' : 's'}`;
-
-        // Handle empty input
-        if (analysis.length === 0) {
-          crackTimeDisplay.textContent = '—';
-          crackNote.textContent = 'Start typing above or click a preset to test.';
-          comboStat.textContent = '0';
-          applyResultTheme('neutral', 'Waiting');
-          renderMatrix(0, null);
-          return;
-        }
-
-        const combinations = Math.pow(analysis.pool, analysis.length);
-        comboStat.textContent = formatCombinations(combinations);
-
-        // Check dictionary / common password match
-        const isCommon = COMMON_PASSWORDS.has(pw.toLowerCase());
-        if (isCommon) {
-          crackTimeDisplay.textContent = 'Instantly';
-          crackNote.textContent = 'Warning: Found in leaked common password lists! Hackers try this first.';
-          applyResultTheme('critical', 'Breached / Common');
-          renderMatrix(analysis.length, analysis.colId);
-          return;
-        }
-
-        // Brute-force calculation
-        const seconds = combinations / guessesPerSec;
-        const duration = formatDuration(seconds);
-
-        crackTimeDisplay.textContent = duration.text;
-
-        // Contextual teaching note
-        if (duration.tier === 'critical') {
-          crackNote.textContent = 'Too short! A computer can guess every combination in moments.';
-          applyResultTheme('critical', 'Very Weak');
-        } else if (duration.tier === 'weak') {
-          crackNote.textContent = 'Vulnerable. Adding just 4–6 more characters makes a huge difference.';
-          applyResultTheme('weak', 'Weak');
-        } else if (duration.tier === 'moderate') {
-          crackNote.textContent = 'Getting better, but a longer passphrase is even safer and easier to remember.';
-          applyResultTheme('moderate', 'Moderate');
-        } else {
-          crackNote.textContent = 'Excellent! Long passphrases are mathematically secure against brute-force.';
-          applyResultTheme('strong', 'Strong');
-        }
-
-        renderMatrix(analysis.length, analysis.colId);
-      } catch (err) {
-        console.error('Error updating password simulator:', err);
+    /**
+     * Format seconds as MM:SS for the classroom countdown timer.
+     */
+    function renderTimer() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+      const secs = String(timerSeconds % 60).padStart(2, '0');
+      timerDisplay.textContent = `${mins}:${secs}`;
+      if (timerSeconds <= 15 && timerSeconds > 0) {
+        timerDisplay.classList.remove('text-amber-400');
+        timerDisplay.classList.add('text-red-400');
+      } else {
+        timerDisplay.classList.remove('text-red-400');
+        timerDisplay.classList.add('text-amber-400');
       }
     }
 
-    /**
-     * Apply visual theme to the right-hand readout card based on security tier
-     */
-    function applyResultTheme(tier, label) {
-      strengthPill.textContent = label;
-
-      const styles = {
-        neutral: {
-          card: 'lg:col-span-5 rounded-2xl p-6 border-2 bg-slate-950 border-slate-800 flex flex-col justify-between min-h-[210px] transition-all duration-300',
-          pill: 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700',
-          text: 'font-display text-4xl sm:text-5xl font-bold text-slate-500 leading-tight break-words'
-        },
-        critical: {
-          card: 'lg:col-span-5 rounded-2xl p-6 border-2 bg-rose-950/30 border-rose-500/50 flex flex-col justify-between min-h-[210px] transition-all duration-300',
-          pill: 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40',
-          text: 'font-display text-4xl sm:text-5xl font-bold text-rose-400 leading-tight break-words'
-        },
-        weak: {
-          card: 'lg:col-span-5 rounded-2xl p-6 border-2 bg-amber-950/30 border-amber-500/50 flex flex-col justify-between min-h-[210px] transition-all duration-300',
-          pill: 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40',
-          text: 'font-display text-4xl sm:text-5xl font-bold text-amber-400 leading-tight break-words'
-        },
-        moderate: {
-          card: 'lg:col-span-5 rounded-2xl p-6 border-2 bg-yellow-950/25 border-yellow-500/50 flex flex-col justify-between min-h-[210px] transition-all duration-300',
-          pill: 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-yellow-500/20 text-yellow-200 border border-yellow-500/40',
-          text: 'font-display text-4xl sm:text-5xl font-bold text-yellow-300 leading-tight break-words'
-        },
-        strong: {
-          card: 'lg:col-span-5 rounded-2xl p-6 border-2 bg-emerald-950/30 border-emerald-500/50 flex flex-col justify-between min-h-[210px] transition-all duration-300',
-          pill: 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40',
-          text: 'font-display text-4xl sm:text-5xl font-bold text-emerald-400 leading-tight break-words'
-        }
-      };
-
-      const theme = styles[tier] || styles.neutral;
-      resultCard.className = theme.card;
-      strengthPill.className = theme.pill;
-      crackTimeDisplay.className = theme.text;
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerToggleBtn.textContent = 'Start';
+      } else {
+        if (timerSeconds === 0) timerSeconds = 120;
+        timerToggleBtn.textContent = 'Pause';
+        timerInterval = setInterval(() => {
+          timerSeconds -= 1;
+          renderTimer();
+          if (timerSeconds <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerToggleBtn.textContent = 'Start';
+            setFeedback(
+              '⏰',
+              'Time’s Up! Debrief Time',
+              '2 minutes are up! Ask pairs to share what they spotted, or click <strong>Reveal All</strong> to review all 8 red flags together.',
+              'warn'
+            );
+            playSound('win');
+          }
+        }, 1000);
+      }
     }
 
-    // Event Listeners
-    passwordInput.addEventListener('input', updateSimulator);
-    speedSelect.addEventListener('change', updateSimulator);
+    function resetTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerSeconds = 120;
+      timerToggleBtn.textContent = 'Start';
+      renderTimer();
+    }
 
-    // Toggle mask/unmask password
-    toggleVisibilityBtn.addEventListener('click', () => {
-      const isText = passwordInput.type === 'text';
-      passwordInput.type = isText ? 'password' : 'text';
-      visibilityIcon.className = isText ? 'fa-solid fa-eye' : 'fa-solid fa-eye-slash';
-    });
-
-    // Clear input button
-    clearBtn.addEventListener('click', () => {
-      passwordInput.value = '';
-      passwordInput.focus();
-      updateSimulator();
-    });
-
-    // Preset chip buttons
-    presetBtns.forEach((btn) => {
+    // ==================== EVENT LISTENERS ====================
+    document.querySelectorAll('.hotspot-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        passwordInput.value = btn.getAttribute('data-pw');
-        updateSimulator();
+        const flagId = btn.getAttribute('data-flag-id');
+        discoverFlag(flagId, false);
       });
     });
 
-    // Initial render on page load
-    window.addEventListener('DOMContentLoaded', updateSimulator);
+    document.querySelectorAll('.distractor-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const safeId = btn.getAttribute('data-safe-id');
+        const info = SAFE_DISTRACTORS[safeId] || SAFE_DISTRACTORS['safe-ui-time'];
+
+        if (!checkedDistractors.has(safeId)) {
+          checkedDistractors.add(safeId);
+          falseAlarms += 1;
+          missDisplay.textContent = String(falseAlarms);
+          missDisplay.className = 'font-display text-base font-bold text-amber-400';
+        }
+
+        btn.classList.remove('border-transparent', 'hover:border-amber-400');
+        btn.classList.add('border-emerald-500/70', 'ring-2', 'ring-emerald-500/20');
+        const badge = btn.querySelector('.safe-badge');
+        if (badge) badge.classList.remove('hidden');
+
+        playSound('safe');
+        setFeedback(
+          '✅',
+          `Not a Red Flag: ${info.title}`,
+          info.detail,
+          'warn'
+        );
+      });
+    });
+
+    translateBtn.addEventListener('click', () => {
+      showEnglishSubtitles = !showEnglishSubtitles;
+      translateState.textContent = showEnglishSubtitles ? 'ON' : 'OFF';
+      translateState.className = showEnglishSubtitles ? 'text-blue-400' : 'text-slate-500';
+      document.querySelectorAll('.en-sub').forEach((el) => {
+        el.classList.toggle('hidden', !showEnglishSubtitles);
+      });
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundOnIcon.classList.toggle('hidden', !soundEnabled);
+      soundOffIcon.classList.toggle('hidden', soundEnabled);
+    });
+
+    revealAllBtn.addEventListener('click', () => {
+      Object.keys(RED_FLAGS).forEach((id) => discoverFlag(id, true));
+      playSound('win');
+    });
+
+    resetAllBtn.addEventListener('click', resetAll);
+    playAgainBtn.addEventListener('click', () => {
+      resetAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    timerToggleBtn.addEventListener('click', toggleTimer);
+    timerResetBtn.addEventListener('click', resetTimer);
+
+    // Initialize timer display on load
+    renderTimer();
   </script>
 </body>
 </html>
