@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real or Fake? Fact-Checking & Deepfakes Challenge</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts matching the workshop deck -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+  <!-- Load Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Pulse animation for visual clue markers when revealed */
+    @keyframes markerPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+      50% { transform: scale(1.08); box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+    .clue-marker {
+      animation: markerPulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased pb-12 selection:bg-emerald-500 selection:text-white">
+
+  <!-- Sticky Classroom Presenter Control Bar -->
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Title & Case Switcher -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-magnifying-glass"></i>
+          </span>
+          <span class="font-display font-bold text-base sm:text-lg text-white tracking-tight">Real or Fake?</span>
+        </div>
+
+        <!-- Case Selector Tabs -->
+        <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="tabCase1" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow">
+            Case 1
+          </button>
+          <button id="tabCase2" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white">
+            Case 2
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Quick Class Vote Tally & Reveal Verdict Button -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Hand-Raise Vote Counter -->
+        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs">
+          <span class="text-slate-400 font-medium hidden sm:inline mr-1">Class Vote:</span>
+          <button id="voteRealBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold transition-colors">
+            Real: <span id="voteRealCount" class="font-mono font-bold">0</span>
+          </button>
+          <button id="voteFakeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-semibold transition-colors">
+            Fake: <span id="voteFakeCount" class="font-mono font-bold">0</span>
+          </button>
+          <button id="resetVotesBtn" type="button" title="Reset Votes" class="p-1.5 text-slate-500 hover:text-white transition-colors">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+        </div>
+
+        <!-- Reveal / Hide Verdict Toggle -->
+        <button id="revealBtn" type="button" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md transition-all">
+          <i id="revealIcon" class="fa-solid fa-eye"></i>
+          <span id="revealLabel">Reveal Verdict &amp; SIFT</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Classroom Stage -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+      <!-- LEFT COLUMN (6 cols): Simulated Viral Social Media Post -->
+      <section class="lg:col-span-6 bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+
+        <!-- Social Post Header -->
+        <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+          <div class="flex items-center gap-3">
+            <div id="postAvatar" class="w-11 h-11 rounded-full flex items-center justify-center text-white font-display font-bold text-lg shadow-sm">
+              <!-- Populated by JS -->
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <p id="postAuthor" class="font-bold text-sm sm:text-base text-slate-900 leading-tight"></p>
+                <span id="postBadge" class="text-xs"></span>
+              </div>
+              <p id="postMeta" class="font-mono text-xs text-slate-500 mt-0.5"></p>
+            </div>
+          </div>
+          <span id="postPlatform" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold"></span>
+        </div>
+
+        <!-- Viral Image Area with Optional Clue Callout Pins -->
+        <div class="relative bg-slate-900 aspect-[16/11] overflow-hidden select-none group">
+          <div id="postVisual" class="w-full h-full">
+            <!-- Real Photo (with SVG fallback if local file isn't in the same folder yet) -->
+          </div>
+          <!-- Visual Clue Pins Overlay (Hidden until Revealed) -->
+          <div id="cluePinsOverlay" class="hidden absolute inset-0 pointer-events-none">
+            <!-- Pins injected by JS -->
+          </div>
+          <!-- Subtle Local Photo Loader (auto-shown if relative image file is missing, or on hover) -->
+          <input type="file" id="photoFileInput" accept="image/*" class="hidden">
+          <button id="loadPhotoBtn" type="button" class="hidden absolute bottom-3 right-3 z-20 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/85 hover:bg-blue-600 text-white text-xs font-semibold border border-slate-700 shadow-lg transition-all">
+            <i class="fa-solid fa-image"></i>
+            <span id="loadPhotoLabel">Load Local Photo</span>
+          </button>
+        </div>
+
+        <!-- Caption & Engagement Bar -->
+        <div class="p-5">
+          <!-- Headline / Caption -->
+          <h2 id="postHeadline" class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-snug mb-2"></h2>
+          <p id="postCaption" class="text-sm sm:text-base text-slate-700 leading-relaxed mb-4"></p>
+
+          <!-- Hashtags -->
+          <p id="postHashtags" class="text-xs sm:text-sm font-medium text-blue-600 mb-4"></p>
+
+          <!-- Simulated Social Metrics -->
+          <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between text-slate-500 text-xs sm:text-sm font-medium">
+            <div class="flex items-center gap-5">
+              <span class="flex items-center gap-1.5"><i class="fa-solid fa-heart text-rose-500"></i> <span id="postLikes"></span></span>
+              <span class="flex items-center gap-1.5"><i class="fa-regular fa-comment"></i> <span id="postComments"></span></span>
+              <span class="flex items-center gap-1.5"><i class="fa-solid fa-share"></i> <span id="postShares"></span></span>
+            </div>
+            <span class="text-xs text-slate-400">Forwarded many times</span>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT COLUMN (6 cols): Discussion Prompt (Pre-Reveal) OR Verdict + SIFT Breakdown (Post-Reveal) -->
+      <section class="lg:col-span-6 flex flex-col gap-5">
+
+        <!-- PRE-REVEAL PANEL: Classroom Voting & Thinking Prompts -->
+        <div id="preRevealPanel" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold uppercase tracking-wider mb-4">
+            <i class="fa-solid fa-hand"></i>
+            <span>15-Second Class Vote</span>
+          </div>
+
+          <h1 id="promptTitle" class="font-display text-3xl sm:text-4xl font-bold text-white leading-tight mb-3">
+            Real News or AI Deepfake?
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed mb-6">
+            Look closely at the image, the account name, and the headline on the left. Raise your hand if you think this post is <strong class="text-emerald-400">REAL</strong>—or raise your hand if you think it is <strong class="text-rose-400">FAKE</strong>!
+          </p>
+
+          <!-- Guiding Questions for Students -->
+          <div class="space-y-3 bg-slate-950/80 border border-slate-800 rounded-xl p-5 mb-6">
+            <p class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-2">
+              <i class="fa-solid fa-comments mr-1.5"></i>Ask the Class Before Revealing:
+            </p>
+            <ul id="discussionQuestions" class="space-y-2.5 text-sm sm:text-base text-slate-300 list-disc pl-5">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <!-- Big Call-to-Action Button -->
+          <button id="revealBtnMain" type="button" class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold text-base sm:text-lg shadow-lg transition-all flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+            <span>Reveal the Verdict &amp; Run SIFT</span>
+          </button>
+        </div>
+
+        <!-- POST-REVEAL PANEL: Verdict Banner + 4-Step SIFT Analysis -->
+        <div id="postRevealPanel" class="hidden flex-col gap-5">
+
+          <!-- Big Verdict Card -->
+          <div id="verdictCard" class="rounded-2xl p-5 sm:p-6 border-2 shadow-xl">
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <span id="verdictBadge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider"></span>
+              <span id="caseTag" class="font-mono text-xs text-slate-400"></span>
+            </div>
+            <h2 id="verdictTitle" class="font-display text-2xl sm:text-3xl font-bold text-white mb-2"></h2>
+            <p id="verdictSummary" class="text-sm sm:text-base text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- SIFT Method 4-Step Walkthrough -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+                <i class="fa-solid fa-filter text-emerald-400"></i>
+                <span>How SIFT Solves This Case</span>
+              </h3>
+              <span class="text-xs text-slate-400 font-medium">4 Fast Steps</span>
+            </div>
+
+            <div id="siftContainer" class="space-y-3">
+              <!-- S-I-F-T cards injected by JS -->
+            </div>
+          </div>
+
+          <!-- Next Case Navigation Button -->
+          <div class="flex justify-end">
+            <button id="switchCaseBtn" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow transition-colors flex items-center gap-2">
+              <span id="switchCaseLabel">Go to Case 2</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Fact-Checking & Deepfakes Classroom Challenge
+     * Contains 2 high-impact cases tailored for Taiwanese 10th-grade students in Kaohsiung:
+     *  - Case 1: FAKE (AI-generated viral hoax about a giant shark near Pier-2 / Great Harbor Bridge)
+     *  - Case 2: REAL (Verified 2024 news of the giant black screen blocking Mt. Fuji at Lawson in Japan)
+     */
+
+    const CASES = [
+      {
+        id: 1,
+        verdict: 'FAKE',
+        imageFile: 'Gemini_Generated_Image_m7nj04m7nj04m7nj.jpg',
+        imageAlt: 'AI-generated photo of a great white shark leaping near Kaohsiung Great Harbor Bridge',
+        verdictTitle: 'FAKE — AI-Generated Viral Hoax!',
+        verdictSummary: 'No giant shark ever appeared at Pier-2 Art Center or Kaohsiung Harbor. This hyper-realistic image was generated by AI to farm clicks, comments, and panicky LINE forwards.',
+        author: 'Kaohsiung Breaking Daily 24/7',
+        handle: '@kaohsiung_breaking_247 • 38m ago',
+        avatarBg: 'bg-rose-600',
+        avatarText: 'KH',
+        badgeHtml: '<i class="fa-solid fa-bolt text-amber-500" title="Unverified Page"></i>',
+        platform: 'Threads / Viral Post',
+        headline: '🚨 BREAKING: 6-Meter Great White Shark Spotted Leaping Near Kaohsiung\'s Great Harbor Bridge After Typhoon!! 🦈⚠️',
+        caption: 'Tourists at Pier-2 Art Center ran for cover this morning as a massive great white shark swam straight into Kaohsiung Harbor! Officials are reportedly closing the entire waterfront tonight. Share this with your family before they visit this weekend!!',
+        hashtags: '#Kaohsiung #Pier2 #BreakingTaiwan #SharkAlert',
+        likes: '14.2K',
+        comments: '2,841',
+        shares: '9,105',
+        questions: [
+          'Look closely at the people sitting on the pier edge on the left—do they look like they are "running for cover"?',
+          'Does the camera timestamp ("2026.12.02 15:01") on the bottom-left prove this photo is real?',
+          'Why does "@kaohsiung_breaking_247" tell you to share this with your family right away?'
+        ],
+        pins: [
+          { x: '16%', y: '50%', label: '1. Calm Bystanders Sitting on Pier' },
+          { x: '19%', y: '86%', label: '2. Fake-Authentic Timestamp' },
+          { x: '58%', y: '58%', label: '3. Impossible Harbor Breach & Scale' }
+        ],
+        sift: [
+          {
+            letter: 'S',
+            title: 'Stop',
+            color: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
+            text: 'The caption uses all-caps ("BREAKING") and urgency ("Share with your family!") to trigger emotion so you forward it before thinking.'
+          },
+          {
+            letter: 'I',
+            title: 'Investigate the Source',
+            color: 'bg-amber-500/20 text-amber-400 border-amber-500/40',
+            text: '"@kaohsiung_breaking_247" is not a real newsroom. No real journalists, no official website—just an unverified clickbait account.'
+          },
+          {
+            letter: 'F',
+            title: 'Find Better Coverage (Lateral Reading)',
+            color: 'bg-blue-500/20 text-blue-400 border-blue-500/40',
+            text: 'Open a new tab and search "Kaohsiung Pier-2 shark news". Zero reports from CNA, PTS, TVBS, or the Taiwan Coast Guard = huge red flag.'
+          },
+          {
+            letter: 'T',
+            title: 'Trace to Original Context',
+            color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
+            text: 'Modern AI rarely makes obvious "6-finger" mistakes anymore! Look at logic & context: people on the pier are calmly dangling their feet, nobody on the bridge is panicking, and anyone can stamp a fake date on an AI image.'
+          }
+        ],
+        svg: `
+          <svg viewBox="0 0 640 440" class="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="stormSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="55%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#f97316"/>
+              </linearGradient>
+              <linearGradient id="riverWater" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e3a5f"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <!-- Dramatic Over-Processed AI Sunset Sky -->
+            <rect width="640" height="250" fill="url(#stormSky)"/>
+            <!-- Glowing Unnatural Sun -->
+            <circle cx="520" cy="180" r="46" fill="#fde047" opacity="0.65"/>
+
+            <!-- Iconic Kaohsiung Great Harbor Bridge Silhouette (slightly warped cables) -->
+            <path d="M20 245 Q170 215 360 245" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+            <path d="M195 232 L245 75 L255 78 L210 232 Z" fill="#f8fafc"/>
+            <line x1="246" y1="88" x2="70" y2="236" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="247" y1="105" x2="115" y2="230" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="248" y1="124" x2="155" y2="226" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="252" y1="95" x2="345" y2="242" stroke="#cbd5e1" stroke-width="2"/>
+            <!-- Suspicious extra floating cable -->
+            <line x1="252" y1="115" x2="310" y2="180" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
+
+            <!-- Water Surface -->
+            <rect y="245" width="640" height="195" fill="url(#riverWater)"/>
+            <!-- Splash Foam -->
+            <ellipse cx="340" cy="272" rx="110" ry="22" fill="#e0f2fe" opacity="0.85"/>
+            <circle cx="255" cy="260" r="14" fill="#ffffff" opacity="0.9"/>
+            <circle cx="425" cy="264" r="16" fill="#ffffff" opacity="0.9"/>
+            <circle cx="290" cy="245" r="10" fill="#ffffff" opacity="0.8"/>
+
+            <!-- Absurdly Huge AI Shark Leaping Out -->
+            <g transform="translate(230, 108)">
+              <!-- Shark Body -->
+              <path d="M25 162 C35 62, 130 10, 178 46 C198 62, 185 112, 165 162 Z" fill="#475569" stroke="#94a3b8" stroke-width="3"/>
+              <!-- White Belly -->
+              <path d="M98 162 C110 105, 146 68, 174 58 C186 78, 176 125, 160 162 Z" fill="#f1f5f9"/>
+              <!-- Dorsal Fin -->
+              <path d="M52 84 L12 36 L82 54 Z" fill="#334155"/>
+              <!-- Open Mouth with Over-Detailed Teeth -->
+              <path d="M126 68 Q166 56 178 82 Q154 114 122 100 Z" fill="#991b1b"/>
+              <polygon points="130,72 138,82 144,70 152,82 158,68 166,80 172,72" fill="#ffffff"/>
+              <polygon points="128,96 136,86 144,98 152,86 160,96" fill="#ffffff"/>
+              <!-- Eye -->
+              <circle cx="114" cy="64" r="5" fill="#0f172a"/>
+              <circle cx="115" cy="62" r="1.8" fill="#ffffff"/>
+            </g>
+
+            <!-- Wooden Pier Foreground -->
+            <polygon points="0,335 235,335 190,440 0,440" fill="#451a03"/>
+            <line x1="0" y1="360" x2="220" y2="360" stroke="#78350f" stroke-width="3"/>
+            <line x1="0" y1="390" x2="208" y2="390" stroke="#78350f" stroke-width="3"/>
+
+            <!-- Garbled AI Pier Sign (Clue #1) -->
+            <g transform="translate(26, 286)">
+              <rect x="48" y="42" width="10" height="58" fill="#64748b"/>
+              <rect x="0" y="0" width="128" height="46" rx="6" fill="#1d4ed8" stroke="#ffffff" stroke-width="3"/>
+              <text x="64" y="20" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">PI3R-2 K#H</text>
+              <text x="64" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#fde047">HARB0R 駁二港λ</text>
+            </g>
+
+            <!-- Bystander Silhouette with Weird 6-Finger AI Hand Holding Phone (Clue #2) -->
+            <g transform="translate(470, 265)">
+              <!-- Hand holding phone -->
+              <rect x="18" y="24" width="44" height="74" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+              <rect x="22" y="30" width="36" height="60" rx="4" fill="#38bdf8" opacity="0.4"/>
+              <!-- 6 Distorted Fingers -->
+              <rect x="58" y="32" width="18" height="6" rx="3" fill="#fed7aa"/>
+              <rect x="59" y="41" width="21" height="6" rx="3" fill="#fed7aa"/>
+              <rect x="59" y="50" width="20" height="6" rx="3" fill="#fed7aa"/>
+              <rect x="58" y="59" width="19" height="6" rx="3" fill="#fed7aa"/>
+              <rect x="56" y="68" width="17" height="6" rx="3" fill="#fed7aa"/>
+              <rect x="53" y="77" width="15" height="6" rx="3" fill="#fed7aa"/>
+              <!-- Arm -->
+              <path d="M24 98 L80 175 L155 175 L82 88 Z" fill="#1e293b"/>
+            </g>
+
+            <!-- Faux "LIVE" News Watermark -->
+            <rect x="18" y="18" width="158" height="28" rx="6" fill="#dc2626"/>
+            <circle cx="33" cy="32" r="5" fill="#ffffff"/>
+            <text x="45" y="37" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700" fill="#ffffff">LIVE • PIER-2 KH</text>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        verdict: 'REAL',
+        imageFile: 'd0a9b470-172b-11ef-976f-87c9f89e656e.jpg.webp',
+        imageAlt: 'Workers installing a giant black mesh screen in Fujikawaguchiko, Japan to block the Mount Fuji photo spot',
+        verdictTitle: 'REAL — Verified News Event!',
+        verdictSummary: 'It sounds like a Photoshop joke, but in May 2024 the town of Fujikawaguchiko, Japan really built a giant 2.5m × 20m black mesh barrier across from a Lawson store to stop overcrowded tourists from blocking traffic.',
+        author: 'Global Travel Watch',
+        handle: '@global_travel_watch • 2h ago',
+        avatarBg: 'bg-blue-600',
+        avatarText: 'GT',
+        badgeHtml: '<i class="fa-solid fa-globe text-blue-500" title="Travel Account"></i>',
+        platform: 'Instagram / News Post',
+        headline: 'No, This Isn\'t Photoshop: A Town in Japan Built a Giant Black Wall to Block Mount Fuji Behind a Lawson Store 📸🚫',
+        caption: 'Tired of thousands of tourists jaywalking and crowding the sidewalk for the famous "Lawson + Mt. Fuji" photo, local officials in Fujikawaguchiko literally put up a massive black mesh screen across the street.',
+        hashtags: '#JapanTravel #MountFuji #Lawson #Fujikawaguchiko',
+        likes: '86.4K',
+        comments: '4,120',
+        shares: '22.8K',
+        questions: [
+          'Does this sound too ridiculous to be real—like a meme or staged joke?',
+          'Even if you don\'t recognize "@global_travel_watch", how could you check this in 10 seconds?',
+          'Why is it just as important to verify surprising REAL news as it is to spot fakes?'
+        ],
+        pins: [
+          { x: '66%', y: '56%', label: '1. Real Municipal Workers on Ladder' },
+          { x: '34%', y: '64%', label: '2. 2.5m × 20m Black Mesh Netting' },
+          { x: '28%', y: '22%', label: '3. Confirmed by BBC, NHK & CNA' }
+        ],
+        sift: [
+          {
+            letter: 'S',
+            title: 'Stop',
+            color: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
+            text: 'Don\'t automatically yell "FAKE!" just because a story sounds absurd—and don\'t blindly trust it either. Pause and check.'
+          },
+          {
+            letter: 'I',
+            title: 'Investigate the Source',
+            color: 'bg-amber-500/20 text-amber-400 border-amber-500/40',
+            text: 'An aggregator page like "@global_travel_watch" isn\'t proof by itself. Use it as a clue to search for primary news reporting.'
+          },
+          {
+            letter: 'F',
+            title: 'Find Better Coverage (Lateral Reading)',
+            color: 'bg-blue-500/20 text-blue-400 border-blue-500/40',
+            text: 'Open a new tab and search "Japan Lawson Mount Fuji black screen". You immediately find BBC, Reuters, NHK, and Taiwan\'s CNA confirming it!'
+          },
+          {
+            letter: 'T',
+            title: 'Trace to Original Context',
+            color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
+            text: 'Original news reports confirm it happened in May 2024 in Fujikawaguchiko for pedestrian safety—and even note when it was later taken down.'
+          }
+        ],
+        svg: `
+          <svg viewBox="0 0 640 440" class="w-full h-full object-cover">
+            <defs>
+              <linearGradient id="japanSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="65%" stop-color="#bae6fd"/>
+                <stop offset="100%" stop-color="#e0f2fe"/>
+              </linearGradient>
+            </defs>
+            <!-- Crisp Clear Japanese Sky -->
+            <rect width="640" height="280" fill="url(#japanSky)"/>
+
+            <!-- Iconic Mount Fuji Rising Behind the Store -->
+            <polygon points="105,270 320,46 535,270" fill="#3b82f6"/>
+            <polygon points="105,270 320,46 355,270" fill="#2563eb"/>
+            <!-- Snow Cap -->
+            <polygon points="244,125 320,46 396,125 368,140 342,118 320,138 296,118 270,140" fill="#ffffff"/>
+
+            <!-- Iconic Lawson Convenience Store Building (Partially Visible Above/Behind) -->
+            <rect x="118" y="196" width="404" height="124" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+            <!-- Lawson Blue & Pink Stripe Roof -->
+            <rect x="112" y="180" width="416" height="32" fill="#0284c7"/>
+            <rect x="112" y="212" width="416" height="6" fill="#ec4899"/>
+            <!-- Lawson Sign Box -->
+            <rect x="225" y="170" width="190" height="44" rx="4" fill="#0369a1" stroke="#ffffff" stroke-width="3"/>
+            <text x="320" y="199" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="24" font-weight="700" fill="#ffffff" letter-spacing="3">LAWSON</text>
+            <!-- Store Windows -->
+            <rect x="140" y="232" width="110" height="75" fill="#e0f2fe" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="270" y="232" width="100" height="75" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="390" y="232" width="110" height="75" fill="#e0f2fe" stroke="#94a3b8" stroke-width="2"/>
+
+            <!-- Street & Sidewalk -->
+            <rect y="318" width="640" height="122" fill="#475569"/>
+            <rect y="318" width="640" height="24" fill="#cbd5e1"/>
+            <line x1="0" y1="382" x2="640" y2="382" stroke="#f8fafc" stroke-width="4" stroke-dasharray="32,24"/>
+
+            <!-- GIANT BLACK MESH BARRIER WALL Blocking the View! -->
+            <g transform="translate(0, 224)">
+              <!-- Metal Support Poles -->
+              <rect x="38" y="-12" width="10" height="152" fill="#64748b"/>
+              <rect x="195" y="-12" width="10" height="152" fill="#64748b"/>
+              <rect x="355" y="-12" width="10" height="152" fill="#64748b"/>
+              <rect x="515" y="-12" width="10" height="152" fill="#64748b"/>
+              <rect x="605" y="-12" width="10" height="152" fill="#64748b"/>
+              <!-- Black Mesh Screen -->
+              <rect x="36" y="0" width="582" height="126" fill="#0f172a" opacity="0.94" stroke="#334155" stroke-width="3"/>
+              <!-- Subtle Mesh Grid Pattern -->
+              <line x1="36" y1="30" x2="618" y2="30" stroke="#1e293b" stroke-width="1.5"/>
+              <line x1="36" y1="60" x2="618" y2="60" stroke="#1e293b" stroke-width="1.5"/>
+              <line x1="36" y1="90" x2="618" y2="90" stroke="#1e293b" stroke-width="1.5"/>
+              <!-- Caution Sign Attached to Barrier -->
+              <rect x="242" y="38" width="156" height="52" rx="6" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+              <text x="320" y="60" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0f172a">NO CROSSING</text>
+              <text x="320" y="78" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#dc2626">横断禁止 • DANGER</text>
+            </g>
+
+            <!-- Two Tourists Standing in Front Looking Up in Disbelief -->
+            <g transform="translate(88, 305)">
+              <circle cx="24" cy="22" r="14" fill="#fed7aa"/>
+              <path d="M8 96 C8 48, 40 48, 40 96 Z" fill="#2563eb"/>
+              <rect x="34" y="42" width="14" height="22" rx="3" fill="#0f172a"/>
+            </g>
+            <g transform="translate(496, 308)">
+              <circle cx="24" cy="22" r="14" fill="#fed7aa"/>
+              <path d="M8 96 C8 48, 40 48, 40 96 Z" fill="#e11d48"/>
+            </g>
+
+            <!-- Clean Photo Timestamp -->
+            <rect x="16" y="16" width="184" height="28" rx="6" fill="#0f172a" opacity="0.72"/>
+            <text x="108" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#e2e8f0">FUJIKAWAGUCHIKO, JP</text>
+          </svg>
+        `
+      }
+    ];
+
+    // Application State
+    let currentIndex = 0;
+    let isRevealed = false;
+    let customPhotoUrls = [null, null];
+    let votes = [
+      { real: 0, fake: 0 },
+      { real: 0, fake: 0 }
+    ];
+
+    // DOM References
+    const tabCase1 = document.getElementById('tabCase1');
+    const tabCase2 = document.getElementById('tabCase2');
+    const voteRealBtn = document.getElementById('voteRealBtn');
+    const voteFakeBtn = document.getElementById('voteFakeBtn');
+    const voteRealCount = document.getElementById('voteRealCount');
+    const voteFakeCount = document.getElementById('voteFakeCount');
+    const resetVotesBtn = document.getElementById('resetVotesBtn');
+    const revealBtn = document.getElementById('revealBtn');
+    const revealBtnMain = document.getElementById('revealBtnMain');
+    const revealIcon = document.getElementById('revealIcon');
+    const revealLabel = document.getElementById('revealLabel');
+
+    const postAvatar = document.getElementById('postAvatar');
+    const postAuthor = document.getElementById('postAuthor');
+    const postBadge = document.getElementById('postBadge');
+    const postMeta = document.getElementById('postMeta');
+    const postPlatform = document.getElementById('postPlatform');
+    const postVisual = document.getElementById('postVisual');
+    const cluePinsOverlay = document.getElementById('cluePinsOverlay');
+    const photoFileInput = document.getElementById('photoFileInput');
+    const loadPhotoBtn = document.getElementById('loadPhotoBtn');
+    const loadPhotoLabel = document.getElementById('loadPhotoLabel');
+    const postHeadline = document.getElementById('postHeadline');
+    const postCaption = document.getElementById('postCaption');
+    const postHashtags = document.getElementById('postHashtags');
+    const postLikes = document.getElementById('postLikes');
+    const postComments = document.getElementById('postComments');
+    const postShares = document.getElementById('postShares');
+
+    const preRevealPanel = document.getElementById('preRevealPanel');
+    const postRevealPanel = document.getElementById('postRevealPanel');
+    const discussionQuestions = document.getElementById('discussionQuestions');
+    const verdictCard = document.getElementById('verdictCard');
+    const verdictBadge = document.getElementById('verdictBadge');
+    const caseTag = document.getElementById('caseTag');
+    const verdictTitle = document.getElementById('verdictTitle');
+    const verdictSummary = document.getElementById('verdictSummary');
+    const siftContainer = document.getElementById('siftContainer');
+    const switchCaseBtn = document.getElementById('switchCaseBtn');
+    const switchCaseLabel = document.getElementById('switchCaseLabel');
+
+    /**
+     * Render the active case onto the page
+     */
+    function renderCase() {
+      const data = CASES[currentIndex];
+
+      // Update Tab Styling
+      if (currentIndex === 0) {
+        tabCase1.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow';
+        tabCase2.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+        switchCaseLabel.textContent = 'Next: Case 2';
+      } else {
+        tabCase1.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white';
+        tabCase2.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow';
+        switchCaseLabel.textContent = 'Back to Case 1';
+      }
+
+      // Populate Social Post Card
+      postAvatar.className = `w-11 h-11 rounded-full flex items-center justify-center text-white font-display font-bold text-lg shadow-sm ${data.avatarBg}`;
+      postAvatar.textContent = data.avatarText;
+      postAuthor.textContent = data.author;
+      postBadge.innerHTML = data.badgeHtml;
+      postMeta.textContent = data.handle;
+      postPlatform.textContent = data.platform;
+      postHeadline.textContent = data.headline;
+
+      // Render attached photo (falls back cleanly to SVG if local image isn't in the same folder)
+      const imgSrc = customPhotoUrls[currentIndex] || data.imageFile;
+      postVisual.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = imgSrc;
+      img.alt = data.imageAlt;
+      img.className = 'w-full h-full object-cover';
+
+      img.onload = () => {
+        // Keep button discreetly hidden on load, only visible on hover if teacher wants to swap
+        loadPhotoBtn.className = 'hidden group-hover:flex absolute bottom-3 right-3 z-20 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-blue-600 text-white text-xs font-semibold border border-slate-700 shadow-lg transition-all';
+        loadPhotoLabel.textContent = 'Change Photo';
+      };
+
+      img.onerror = () => {
+        // Fallback to vector graphic + show clear one-click local photo loader
+        postVisual.innerHTML = data.svg;
+        loadPhotoBtn.className = 'flex absolute bottom-3 right-3 z-20 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold border border-blue-400 shadow-lg transition-all';
+        loadPhotoLabel.textContent = `Load ${data.imageFile.slice(0, 14)}…`;
+      };
+
+      postVisual.appendChild(img);
+      postCaption.textContent = data.caption;
+      postHashtags.textContent = data.hashtags;
+      postLikes.textContent = data.likes;
+      postComments.textContent = data.comments;
+      postShares.textContent = data.shares;
+
+      // Render Visual Clue Pins
+      const isFake = data.verdict === 'FAKE';
+      const pinColor = isFake ? 'bg-rose-600 border-rose-200' : 'bg-emerald-600 border-emerald-200';
+      cluePinsOverlay.innerHTML = data.pins.map((pin) => `
+        <div style="left:${pin.x}; top:${pin.y};" class="absolute -translate-x-1/2 -translate-y-1/2">
+          <div class="clue-marker px-2.5 py-1 rounded-lg ${pinColor} border text-white text-[11px] sm:text-xs font-bold shadow-xl whitespace-nowrap">
+            ${pin.label}
+          </div>
+        </div>
+      `).join('');
+
+      // Populate Pre-Reveal Guiding Questions
+      discussionQuestions.innerHTML = data.questions.map((q) => `<li>${q}</li>`).join('');
+
+      // Populate Post-Reveal Verdict Card
+      caseTag.textContent = `CASE ${data.id} OF 2`;
+      verdictTitle.textContent = data.verdictTitle;
+      verdictSummary.textContent = data.verdictSummary;
+
+      if (isFake) {
+        verdictCard.className = 'rounded-2xl p-5 sm:p-6 border-2 shadow-xl bg-rose-950/50 border-rose-500/70';
+        verdictBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        verdictBadge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Verdict: FAKE / AI Hoax</span>';
+      } else {
+        verdictCard.className = 'rounded-2xl p-5 sm:p-6 border-2 shadow-xl bg-emerald-950/50 border-emerald-500/70';
+        verdictBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+        verdictBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Verdict: REAL News</span>';
+      }
+
+      // Populate SIFT Steps
+      siftContainer.innerHTML = data.sift.map((step) => `
+        <div class="flex items-start gap-3.5 bg-slate-950/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="w-9 h-9 rounded-lg border flex items-center justify-center font-display font-bold text-lg flex-shrink-0 ${step.color}">
+            ${step.letter}
+          </div>
+          <div>
+            <p class="font-display font-bold text-sm sm:text-base text-white">${step.title}</p>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-0.5">${step.text}</p>
+          </div>
+        </div>
+      `).join('');
+
+      // Sync Vote Display & Reveal State
+      updateVoteUI();
+      updateRevealUI();
+    }
+
+    /**
+     * Update vote counters for the current case
+     */
+    function updateVoteUI() {
+      voteRealCount.textContent = votes[currentIndex].real;
+      voteFakeCount.textContent = votes[currentIndex].fake;
+    }
+
+    /**
+     * Toggle visibility of the verdict, SIFT steps, and image clue pins
+     */
+    function updateRevealUI() {
+      if (isRevealed) {
+        preRevealPanel.classList.add('hidden');
+        postRevealPanel.classList.remove('hidden');
+        postRevealPanel.classList.add('flex');
+        cluePinsOverlay.classList.remove('hidden');
+
+        revealBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold shadow-md transition-all';
+        revealIcon.className = 'fa-solid fa-eye-slash';
+        revealLabel.textContent = 'Hide Verdict';
+      } else {
+        preRevealPanel.classList.remove('hidden');
+        postRevealPanel.classList.add('hidden');
+        postRevealPanel.classList.remove('flex');
+        cluePinsOverlay.classList.add('hidden');
+
+        revealBtn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md transition-all';
+        revealIcon.className = 'fa-solid fa-eye';
+        revealLabel.textContent = 'Reveal Verdict & SIFT';
+      }
+    }
+
+    /**
+     * Switch between Case 1 and Case 2 (resets reveal state so students don't see spoilers)
+     */
+    function selectCase(index) {
+      currentIndex = index;
+      isRevealed = false;
+      renderCase();
+    }
+
+    // Event Listeners
+    tabCase1.addEventListener('click', () => selectCase(0));
+    tabCase2.addEventListener('click', () => selectCase(1));
+
+    switchCaseBtn.addEventListener('click', () => {
+      selectCase(currentIndex === 0 ? 1 : 0);
+    });
+
+    revealBtn.addEventListener('click', () => {
+      isRevealed = !isRevealed;
+      updateRevealUI();
+    });
+
+    revealBtnMain.addEventListener('click', () => {
+      isRevealed = true;
+      updateRevealUI();
+    });
+
+    voteRealBtn.addEventListener('click', () => {
+      votes[currentIndex].real++;
+      updateVoteUI();
+    });
+
+    voteFakeBtn.addEventListener('click', () => {
+      votes[currentIndex].fake++;
+      updateVoteUI();
+    });
+
+    resetVotesBtn.addEventListener('click', () => {
+      votes[currentIndex].real = 0;
+      votes[currentIndex].fake = 0;
+      updateVoteUI();
+    });
+
+    // Optional local photo picker (useful when previewing outside the image folder)
+    loadPhotoBtn.addEventListener('click', () => {
+      photoFileInput.value = '';
+      photoFileInput.click();
+    });
+
+    photoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (customPhotoUrls[currentIndex]) {
+        URL.revokeObjectURL(customPhotoUrls[currentIndex]);
+      }
+      customPhotoUrls[currentIndex] = URL.createObjectURL(file);
+      renderCase();
+    });
+
+    // Initialize on Load
+    window.addEventListener('DOMContentLoaded', renderCase);
+  </script>
+</body>
+</html>
